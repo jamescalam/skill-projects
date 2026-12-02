@@ -7,19 +7,19 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
 ### Added
 
-- Boards filter by epic, assignee, label, priority and estimate, kept in the address (`#f=`, `#task=`, `#s=`) so a link opens them just so.
+- Boards filter by epic, assignee, label, priority and estimate: click any detail on a card or row. The filter lives in the address (`#f=`, `#task=`, `#s=`), so a link opens the board just so.
+- The project home shows counts by status and by epic; each count, epic and task opens the board at it.
 
 ### Changed
 
-- Solid icons and colour tokens for states, priorities and people; the task panel lies over the board instead of squashing it.
-- Board cards: priority, key and who on top, then the title, then icon-only details. Click any detail to filter by it; Blocked by and Blocking go to the task. People's colours are slate and olive instead of amber and red, so amber means only Blocked and red only Urgent.
-- The list groups tasks by status, its details as icons you click to filter; epics lead with their colour, split by status, and filter the tasks below.
-- Agents set `blocked_by` whenever a task waits on another, so the board shows where work is stuck.
-- The project home shows counts by status and by epic, and every count, epic and task opens the board at it.
-- New labels without a colour take colour-blind-safe Okabe–Ito colours; stored labels keep theirs.
-- The task panel: one toolbar of solid icon buttons (S, P, A, D, E, L), each opening an icon + text menu with a filter and number keys; a line saying it all, then the description; epic, sprint, blocked by and reviewers folded. A right-click on a card's detail opens the same menu.
+- Solid icons and colour tokens throughout: amber means only Blocked, red only Urgent, and new labels take colour-blind-safe colours.
+- Board cards, the list and epics show details as icons whose names slide out on hover; status shows once per column or group.
+- The task panel lies over the board, with one toolbar of icon buttons (S, P, A, D, E, L) that open icon + text menus.
+- Agents set `blocked_by` whenever a task waits on another.
 
 ## [1.2.0] - 2026-11-27
 
@@ -55,7 +55,8 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 - Boards show changes live and open at once on what the reader saw last.
 - The database page lists the boards, where things stand and the last changes.
 
-[unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.2.0...HEAD
+[unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/jamescalam/skill-projects/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/jamescalam/skill-projects/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/jamescalam/skill-projects/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/jamescalam/skill-projects/releases/tag/v1.0.0
