@@ -19,6 +19,7 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 - Agents set `blocked_by` whenever a task waits on another, so the board shows where work is stuck.
 - The project home shows counts by status and by epic, and every count, epic and task opens the board at it.
 - New labels without a colour take colour-blind-safe Okabe–Ito colours; stored labels keep theirs.
+- The task panel: one toolbar of solid icon buttons (S, P, A, D, E, L), each opening an icon + text menu with a filter and number keys; a line saying it all, then the description; epic, sprint, blocked by and reviewers folded. A right-click on a card's detail opens the same menu.
 
 ## [1.2.0] - 2026-11-27
 

@@ -177,9 +177,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .props dt{color:var(--muted)}
 .props dd{margin:0}
 .props input,.props select{width:100%;border:1px solid var(--rule);border-radius:4px;padding:4px 6px;background:var(--ground);min-height:32px}
-.labels{display:flex;flex-wrap:wrap;gap:6px}
-.labels label{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--rule);border-radius:99px;padding:2px 10px;cursor:pointer;min-height:32px}
-.props .labels input{width:auto;min-height:0;margin:0}
 .dot{flex:none}
 .panel textarea{width:100%;min-height:160px;border:1px solid var(--rule);border-radius:4px;padding:8px;background:var(--ground);line-height:1.5}
 .meta{font-size:13px;color:var(--muted);margin:8px 0 0}
@@ -213,7 +210,45 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
 .ro .card{cursor:pointer}
 .ro .panel [data-f]:disabled{opacity:1;color:inherit;-webkit-text-fill-color:currentColor;border-color:transparent;background:none;appearance:none;cursor:default;resize:none}
 .ro .panel ::placeholder{color:transparent}
-.ro .panel .labels label:not(:has(:checked)),.ro .panel .labels input{display:none}
+/* panel: under the title, one toolbar of solid icon buttons whose names slide out on hover, focus and while their menu
+   is open; a line saying it all, the description, then the rest folded. Each button opens #dd, an icon + text menu
+   with a filter and number keys; a right-click on a card's detail opens the same menu. */
+.strip{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 4px;padding:4px;border:1px solid var(--rule);border-radius:10px;width:max-content;max-width:100%}
+.sbtn{display:inline-flex;align-items:center;min-width:40px;height:36px;padding:0 8px;border:0;border-radius:7px;background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink)}
+.sbtn:hover,.sbtn.open{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.sbtn .ic,.mbtn .ic{color:var(--ic-ink)}
+.panel .off .ic,.dd .off .ic{color:var(--ic-muted)}
+.sbtn .n{margin-left:4px}
+.sbtn .w{font-weight:500;text-overflow:ellipsis}
+.sbtn:is(:hover,:focus-visible,.open) .w{max-width:12ch;margin-left:6px;opacity:1}
+.stack{display:inline-flex;align-items:center}
+.stack>*{box-shadow:0 0 0 2px var(--surface)}
+.stack>*+*{margin-left:-6px}
+.dot.big{width:14px;height:14px}
+.said{margin:0 0 12px 2px;font-size:13px;color:var(--muted)}
+.panel textarea.body{min-height:300px;margin-top:4px}
+.more{margin-top:14px;font-size:14px}
+.more summary{cursor:pointer;color:var(--muted);min-height:32px;display:flex;align-items:center}
+.mbtn{display:flex;gap:6px;align-items:center;width:100%;min-height:32px;border:1px solid var(--rule);border-radius:4px;padding:4px 6px;background:var(--ground);text-align:left;cursor:pointer}
+.mbtn .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd{position:fixed;z-index:5;width:248px;max-width:calc(100vw - 16px);background:var(--surface);border:1px solid var(--rule);border-radius:8px;box-shadow:0 10px 28px rgba(17,17,26,.16);padding:6px;font-size:14px}
+.dd[hidden]{display:none}
+.dd input{width:100%;border:0;border-bottom:1px solid var(--rule);padding:6px 8px 8px;margin-bottom:4px;background:none}
+.dd input:focus-visible,.dd:focus-visible{outline:0}
+.dd ul{list-style:none;margin:0;padding:0;max-height:min(320px,50vh);overflow:auto}
+.dd li{display:flex;align-items:center;gap:10px;padding:0 8px;min-height:32px;border-radius:5px;cursor:pointer}
+.dd li[data-hot]{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.dd li[aria-disabled]{color:var(--muted);cursor:default}
+.dd .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd .tick{font-size:13px}
+.dd .cb{flex:none;width:14px;height:14px;border:1.5px solid var(--ic-muted);border-radius:3px;display:inline-grid;place-items:center;font-size:10px;line-height:1}
+.dd [aria-selected="true"] .cb{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.dd kbd{font:11px ui-monospace,monospace;color:var(--muted)}
+@media (pointer:coarse){.dd li{min-height:44px}.dd kbd{display:none}}
+.ro .sbtn{cursor:default}
+.ro .sbtn:hover{background:none}
+.ro .panel .mbtn:disabled{border-color:transparent;background:none;padding-left:0;color:inherit;cursor:default}
+/* /panel */
 .gate{margin:48px auto;max-width:520px;padding:16px;text-align:center;color:var(--muted)}
 @container (min-width:900px){
   .tabs{display:none}
@@ -224,7 +259,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   /* The panel lies over the page from the right, never squashing it: one grid cell, the panel at its end. */
   .split>#main,.split>.panel{grid-area:1/1}
   .col h2{display:flex}
-  .panel{justify-self:end;align-self:start;width:min(480px,40%);z-index:2;border-top:0;border-left:1px solid var(--rule);max-height:100vh;overflow:auto;position:sticky;top:0;
+  .panel{justify-self:end;align-self:stretch;width:min(480px,40%);z-index:2;border-top:0;border-left:1px solid var(--rule);max-height:100vh;overflow:auto;position:sticky;top:0;
     box-shadow:-12px 0 32px rgba(17,17,26,.12);clip-path:inset(0 0 0 -48px);animation:over .16s ease-out}
   @keyframes over{from{transform:translateX(24px)}to{transform:none}}
 }
@@ -260,6 +295,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   <input id="cmd-q" placeholder="Type a command" autocomplete="off" aria-label="Command">
   <ul id="cmd-list" role="listbox"></ul>
 </dialog>
+<div class="dd" id="dd" role="dialog" tabindex="-1" hidden><input id="dd-q" autocomplete="off" role="combobox" aria-controls="dd-list" aria-expanded="true"><ul id="dd-list" role="listbox"></ul></div>
 <script>
 (function () {
   "use strict";
@@ -501,6 +537,8 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     });
   }
   function inState(s, all) { return sorted(Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(function (t) { return stateOf(t) === s && !isEpic(t) && inSprint(t) && (all || passes(t)); })); }
+  // The whole status column, whatever the filter or sprint shows: an append ranks after all of it.
+  function columnOf(s) { return sorted(Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(function (t) { return stateOf(t) === s && !isEpic(t); })); }
   function person(h) { return String(h || "").trim().toLowerCase().replace(/^@/, ""); }
   function valuesOf(t, f) {
     if (f === "epic") { var out = []; for (var p = epicOf(t), n = 0; p && n < 20; p = epicOf(p), n++) out.push(keyOf(p)); return out; }
@@ -726,76 +764,245 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     document.querySelector(".wrap").classList.toggle("open", !!(openId || drafting));
   }
 
-  // --- The task panel ---
+  // --- The task panel: the strip of field buttons, a line saying it all, the description, the rest folded. ---
+  var draft = null, moreOpen = false;
   function field(label, html) { return "<dt>" + esc(label) + "</dt><dd>" + html + "</dd>"; }
-  function select(name, opts, cur) { return '<select data-f="' + name + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; }
+  function bare(h) { return who(h).replace(/^@/, ""); }
+  function prioName(p) { return (PRIORITIES.filter(function (x) { return x[0] === p; })[0] || [p, "No priority"])[1]; }
+  function labelDot(id, size) { return '<span class="dot' + (size ? " big" : "") + '" style="background:' + goodColor(labels[id].data.color) + '"></span>'; }
+  function panelEpicIcon(e, size) { return e ? '<span style="--ep:' + epicColor(e) + '">' + icon("epic", size) + "</span>" : '<span class="off">' + icon("epic", size) + "</span>"; }
+  function off(html) { return '<span class="off">' + html + "</span>"; }
+  // A strip button: its icon (and number), then its name, which slides out on hover, focus and while its menu is open.
+  function sbtn(f, key, inner, said, word) {
+    return '<button type="button" class="sbtn" data-m="' + f + '" aria-haspopup="dialog" aria-expanded="false" aria-label="' + esc(MENU[f] + ": " + said + " (" + key + ")") + '" title="' + esc(MENU[f] + ": " + said + " · " + key) + '" tabindex="-1">' +
+      inner + '<span class="w" aria-hidden="true">' + esc(word == null ? said : word) + "</span></button>";
+  }
+  function mbtn(f, inner, text, empty) {
+    return '<button type="button" class="mbtn" data-m="' + f + '" aria-haspopup="dialog" aria-expanded="false" aria-label="' + esc(MENU[f] + ": " + text) + '"' + (empty ? " data-empty" : "") + ">" + inner + '<span class="t">' + esc(text) + "</span></button>";
+  }
+  function stripHtml(t) {
+    var d = t.data, s = stateOf(t), pr = d.priority || "none", ws = arr(d.assignees).map(who).filter(Boolean), ls = arr(d.labels).filter(function (id) { return labels[id]; });
+    var est = Number(d.estimate) > 0 ? Number(d.estimate) : 0, due = dueText(d.due), pts = est + " point" + (est === 1 ? "" : "s");
+    var sn = stateName(t), pn = prioName(pr), wn = ws.length ? ws.map(bare).join(", ") : "No assignee", ln = ls.map(function (id) { return labels[id].data.name; }).join(", ");
+    return '<div class="strip" role="toolbar" aria-label="Fields">' +
+      sbtn("state", "S", icon("st-" + s, 20), sn) +
+      sbtn("priority", "P", icon("pr-" + pr, 20), pn) +
+      sbtn("assignees", "A", ws.length ? '<span class="stack">' + ws.slice(0, 3).map(function (h) { return avatar(h, 22); }).join("") + "</span>" : off(icon("person", 20)), wn) +
+      sbtn("due", "D", due ? icon("due", 20) : off(icon("due", 20)), due || "No date") +
+      sbtn("estimate", "E", est ? icon("estimate", 20) + '<span class="n">' + esc(est) + "</span>" : off(icon("estimate", 20)), est ? pts : "No estimate", est ? (est === 1 ? "point" : "points") : null) +
+      sbtn("labels", "L", ls.length ? '<span class="stack">' + ls.slice(0, 3).map(function (id) { return labelDot(id, 1); }).join("") + "</span>" : off(icon("label", 20)), ln || "No labels") +
+      '</div><p class="said">' + esc([sn, pn, wn].concat(due ? ["Due " + due] : [], est ? [pts] : [], ln ? [ln] : []).join(" · ")) + "</p>";
+  }
   function drawPanel() {
-    var p = $("panel");
+    var p = $("panel"), had = p.contains(document.activeElement) && document.activeElement.getAttribute("data-m");
     if (!openId && !drafting) { p.innerHTML = ""; return; }
-    var t = drafting ? { id: null, data: { state: view.mode === "board" && view.tab !== "done" ? view.tab : "todo", priority: "none" } } : tasks[openId];
+    var t = drafting ? { id: null, data: draft } : tasks[openId];
     if (!t) { openId = null; p.innerHTML = ""; draw(); return; }
-    var d = t.data;
-    var labelBoxes = Object.keys(labels).map(function (id) { var l = labels[id];
-      return '<label><input type="checkbox" data-label="' + esc(id) + '"' + (arr(d.labels).indexOf(id) >= 0 ? " checked" : "") + '><span class="dot" style="background:' + goodColor(l.data.color) + '"></span>' + esc(l.data.name) + "</label>"; }).join("") || '<span class="meta">No labels in this project.</span>';
+    var d = t.data, up = byKey(String(d.parent || "")), rs = arr(d.reviewers).map(who).filter(Boolean);
     var blk = drafting ? [] : blocks(t), kids = drafting ? [] : sorted(kidsOf(t).slice()).sort(function (a, b) { return STATE_AT[stateOf(a)] - STATE_AT[stateOf(b)]; });
-    if (drafting && oneEpic()) d.parent = oneEpic();
-    if (drafting && view.sprint) d.sprint = view.sprint === ":now" ? sprintNow() : view.sprint;
-    var parents = epics(), up = byKey(String(d.parent || ""));
-    if (up && parents.indexOf(up) < 0) parents.push(up);
-    parents = parents.filter(function (e) { return e.id !== t.id && !under(e, keyOf(t)); });
     p.innerHTML =
       '<div class="panel-head"><div class="grow"><span class="ref">' + esc(drafting ? "New task" : (keyOf(t) || "Task")) + (settings && settings.data.name && settings.data.name !== document.querySelector(".top h1").textContent.trim() ? " · " + esc(settings.data.name) : "") + "</span>" +
       '<textarea class="title" data-f="title" maxlength="200" rows="1" placeholder="Task title" aria-label="Title">' + esc(d.title || "") + "</textarea></div>" +
       '<button type="button" class="x" id="close" aria-label="Close the task">×</button></div>' +
-      '<dl class="props">' +
-      field("Status", select("state", STATES.concat([["dropped", "Dropped"]]), stateOf(t))) +
-      field("Assignees", '<input data-f="assignees" placeholder="@handle, or a name" value="' + esc(arr(d.assignees).map(who).join(", ")) + '">') +
-      field("Priority", select("priority", PRIORITIES, d.priority || "none")) +
-      field("Due", '<input type="date" data-f="due" value="' + esc(/^\d{4}-\d{2}-\d{2}$/.test(String(d.due || "")) ? d.due : "") + '">') +
+      stripHtml(t) +
+      '<textarea class="body" data-f="body" maxlength="10000" placeholder="What done means, and anything else worth knowing" aria-label="Description">' + esc(d.body || "") + "</textarea>" +
+      '<details class="more"' + (moreOpen ? " open" : "") + '><summary>Epic, sprint, blocked by, reviewers</summary><dl class="props">' +
+      field("Epic", mbtn("parent", panelEpicIcon(up, 16), up ? up.data.title || keyOf(up) : "None", !up)) +
       field("Sprint", '<input data-f="sprint" list="sprints" maxlength="80" placeholder="None" value="' + esc(d.sprint || "") + '"><datalist id="sprints">' + sprints().map(function (x) { return '<option value="' + esc(x.name) + '">'; }).join("") + "</datalist>") +
-      field("Estimate", '<input type="number" data-f="estimate" min="0" step="any" inputmode="decimal" placeholder="None" value="' + esc(d.estimate == null ? "" : d.estimate) + '">') +
-      field("Epic", select("parent", [["", "None"]].concat(parents.map(function (e) { return [esc(keyOf(e)), String(e.data.title || "")]; })), String(d.parent || ""))) +
-      field("Labels", '<div class="labels">' + labelBoxes + "</div>") +
       field("Blocked by", '<input data-f="blocked_by" placeholder="' + esc(((settings && settings.data.key) || "TASK") + "-3, " + ((settings && settings.data.key) || "TASK") + "-7") + '" value="' + esc(arr(d.blocked_by).join(", ")) + '">') +
       (blk.length ? field("Blocks", esc(blk.map(keyOf).join(", "))) : "") +
-      field("Reviewers", '<input data-f="reviewers" placeholder="@handle, or a name" value="' + esc(arr(d.reviewers).map(who).join(", ")) + '">') +
+      field("Reviewers", mbtn("reviewers", rs.length ? '<span class="stack">' + rs.slice(0, 3).map(function (h) { return avatar(h, 18); }).join("") + "</span>" : off(icon("reviewer", 16)), rs.length ? rs.map(bare).join(", ") : "None", !rs.length)) +
       (src(t).ref || src(t).url ? field("Imported from", /^https:\/\//.test(String(src(t).url || "")) ? '<a href="' + esc(src(t).url) + '" target="_blank" rel="noopener">' + esc(src(t).ref || src(t).url) + "</a>" : esc(src(t).ref)) : "") +
-      "</dl>" +
+      "</dl></details>" +
       (kids.length ? "<h3>Tasks in this epic · " + progress(t).done + " of " + kids.length + ' done</h3><ul class="kids">' + kids.map(function (k) { return '<li><button type="button" data-kid="' + esc(k.id) + '"><span class="t">' + esc(k.data.title || "Untitled") + '</span><span class="n">' + esc(stateName(k)) + "</span></button></li>"; }).join("") + "</ul>" : "") +
-      '<h3>Description</h3><textarea data-f="body" maxlength="10000" placeholder="What done means, and anything else worth knowing">' + esc(d.body || "") + "</textarea>" +
       (drafting ? '<p><button type="button" class="btn primary" id="create">Create task</button></p>' :
         '<p class="meta">Created ' + esc(dateText(src(t).created_at || t.created)) + (src(t).author ? " by " + esc(src(t).author) : t.author && (t.author.handle || t.author.name) ? " by " + esc(t.author.handle ? handle(t.author.handle) : t.author.name) : "") + " · Last updated " + esc(dateText(t.updated)) + "</p>");
     var ti = p.querySelector("textarea.title");
-    if (ti) {
-      var fit = function () { ti.style.height = "auto"; ti.style.height = ti.scrollHeight + "px"; };
-      fit(); ti.addEventListener("input", fit);
-      ti.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); if (drafting) createTask(); else ti.blur(); } });
-    }
+    var fit = function () { ti.style.height = "auto"; ti.style.height = ti.scrollHeight + "px"; };
+    fit(); ti.addEventListener("input", fit);
+    ti.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); if (drafting) createTask(); else ti.blur(); } });
+    p.querySelector(".sbtn").tabIndex = 0;
+    p.querySelector(".more").addEventListener("toggle", function () { moreOpen = this.open; });
+    markOpen();
+    if (had && p.querySelector('[data-m="' + had + '"]')) p.querySelector('[data-m="' + had + '"]').focus();
     if (ro) showOnly(p);
     $("close").onclick = closePanel;
     p.querySelectorAll("[data-kid]").forEach(function (b) { b.onclick = function () { openTask(b.getAttribute("data-kid")); }; });
-    if (drafting) { $("create").onclick = createTask; setTimeout(function () { var i = p.querySelector('[data-f="title"]'); if (i) i.focus(); }, 0); return; }
+    if (drafting) { $("create").onclick = createTask; return; }
     p.querySelectorAll("[data-f]").forEach(function (el) {
       el.addEventListener("change", function () { saveField(el.getAttribute("data-f"), el.value); });
-    });
-    p.querySelectorAll("[data-label]").forEach(function (el) {
-      el.addEventListener("change", function () {
-        var cur = arr(tasks[openId] && tasks[openId].data.labels).slice(), id = el.getAttribute("data-label");
-        if (el.checked) { if (cur.indexOf(id) < 0) cur.push(id); } else cur = cur.filter(function (x) { return x !== id; });
-        save(openId, { labels: cur.slice(0, 10) });
-      });
     });
   }
   // Read only: what the task holds, as text; a property with nothing in it isn't shown.
   function showOnly(p) {
-    p.querySelectorAll("[data-f],[data-label]").forEach(function (el) { el.disabled = true; });
+    p.querySelectorAll("[data-f],.mbtn").forEach(function (el) { el.disabled = true; });
+    p.querySelectorAll(".sbtn").forEach(function (el) { el.setAttribute("aria-disabled", "true"); el.removeAttribute("aria-haspopup"); });
     p.querySelectorAll(".props dd").forEach(function (dd) {
-      var el = dd.querySelector("[data-f]"), has = el ? el.value && el.value !== "none" : dd.querySelector(":checked") || !dd.querySelector(".labels");
+      var el = dd.querySelector("[data-f],.mbtn"), has = !el || (el.classList.contains("mbtn") ? !el.hasAttribute("data-empty") : !!el.value);
       if (!has) { dd.hidden = true; dd.previousElementSibling.hidden = true; }
     });
+    var m = p.querySelector(".more"); if (!m.querySelector(".props dd:not([hidden])")) m.hidden = true;
     var b = p.querySelector('[data-f="body"]');
-    if (b.value) b.style.height = b.scrollHeight + "px"; else { b.hidden = true; b.previousElementSibling.hidden = true; }
+    if (b.value) b.style.height = b.scrollHeight + "px"; else b.hidden = true;
   }
+
+  // --- A field's menu: icon + text, a filter field, number keys; ↑ ↓ and Return; Esc closes it. Opened by the panel's
+  //     buttons (and S, P, A, D, E, L, G), or by a right-click on a card's detail. A pick saves at once, or goes in the new task. ---
+  var MENU = { state: "Status", priority: "Priority", assignees: "Assignees", due: "Due", estimate: "Estimate", labels: "Labels", parent: "Epic", reviewers: "Reviewers" };
+  var ASK = { state: "Change status…", priority: "Set priority…", assignees: "Assign to…", due: "Due date, or type one…", estimate: "Estimate, or type a number…", labels: "Add labels…", parent: "Move to epic…", reviewers: "Ask for a review…" };
+  var MULTI = { assignees: 1, reviewers: 1, labels: 1 };
+  var menu = null, shut = null, estTimer = 0;
+  function same(f, a, b) { return f === "labels" ? a === b : person(a) === person(b); }
+  // Everyone the project's tasks name, people and agents alike, each with the avatar they have everywhere.
+  function people() {
+    var seen = {}, out = [];
+    Object.keys(tasks).forEach(function (k) { var t = tasks[k]; arr(t.data.assignees).concat(arr(t.data.reviewers), t.author && t.author.handle ? ["@" + bare(t.author.handle)] : []).forEach(function (h) { h = who(h); if (h && !seen[person(h)]) { seen[person(h)] = 1; out.push(h); } }); });
+    return out.sort(function (a, b) { return person(a) < person(b) ? -1 : 1; });
+  }
+  function day(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  // A typed date: 2026-12-20, or "Dec 20" / "20 Dec" (this year, or next once it's past).
+  // Only real calendar days: the browser rolls "Feb 31" over to March, so the day typed must be the day parsed.
+  function realDay(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s), d = m && new Date(+m[1], m[2] - 1, +m[3]); return !!d && d.getMonth() === m[2] - 1 && d.getDate() === +m[3]; }
+  function typedDay(q) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(q)) return realDay(q) ? q : "";
+    if (!/[a-z]/i.test(q) || !/\d/.test(q)) return "";
+    var n = q.match(/\d+/g), y = new Date().getFullYear();
+    if (n.length !== 1) return "";
+    function on(y) { var d = new Date(q + " " + y + " 12:00"); return isNaN(d) || d.getDate() !== +n[0] ? "" : y + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+    var s = on(y);
+    return s && s >= day(0) ? s : on(y + 1);
+  }
+  function menuItems() {
+    var f = menu.f, t = menu.id ? tasks[menu.id] : { data: draft }; if (!t) return [];
+    var d = t.data, q = $("dd-q").value.trim(), lq = q.toLowerCase(), out = [], extra = null, has = arr(d[f]);
+    if (f === "state") out = STATES.concat([["dropped", "Dropped"]]).map(function (s) { return { v: s[0], ic: icon("st-" + s[0], 16), t: s[1], on: stateOf(t) === s[0] }; });
+    else if (f === "priority") out = PRIORITIES.map(function (p) { return { v: p[0], ic: icon("pr-" + p[0], 16), t: p[1], on: (d.priority || "none") === p[0] }; });
+    else if (f === "assignees" || f === "reviewers") {
+      out = people().concat(has.map(who)).filter(function (h, i, all) { return all.map(person).indexOf(person(h)) === i; }).map(function (h) { return { v: h, ic: avatar(h, 18), t: bare(h), on: has.some(function (x) { return same(f, x, h); }) }; });
+      if (q && !out.some(function (x) { return person(x.v) === person(q); })) extra = { v: q, ic: avatar(q, 18), t: (f === "assignees" ? "Assign to " : "Ask ") + bare(q) };
+    } else if (f === "labels") out = Object.keys(labels).sort(function (a, b) { return String(labels[a].data.name).localeCompare(labels[b].data.name); }).map(function (id) { return { v: id, ic: labelDot(id), t: labels[id].data.name, on: has.indexOf(id) >= 0 }; });
+    else if (f === "due") {
+      var mon = (8 - new Date().getDay()) % 7 || 7;
+      out = [["Today", 0], ["Tomorrow", 1], ["Next week", mon], ["In two weeks", 14]].map(function (x) { var v = day(x[1]); return { v: v, ic: icon("due", 16), t: x[0] + " · " + dueText(v), on: d.due === v }; });
+      if (d.due) out.push({ v: "", ic: off(icon("due", 16)), t: "No due date" });
+      var td = q && typedDay(q); if (td) extra = { v: td, ic: icon("due", 16), t: "Due " + dueText(td), on: d.due === td };
+    } else if (f === "estimate") {
+      out = [1, 2, 3, 5, 8].map(function (n) { return { v: n, ic: icon("estimate", 16), t: n + " point" + (n === 1 ? "" : "s"), k: String(n), on: Number(d.estimate) === n }; });
+      if (Number(d.estimate) > 0) out.push({ v: "", ic: off(icon("estimate", 16)), t: "No estimate" });
+      if (/^\d+(\.\d+)?$/.test(q) && Number(q) > 0 && [1, 2, 3, 5, 8].indexOf(Number(q)) < 0) extra = { v: Number(q), ic: icon("estimate", 16), t: Number(q) + " points", on: Number(d.estimate) === Number(q) };
+    } else if (f === "parent") {
+      var ps = epics(), up = byKey(String(d.parent || "")); if (up && ps.indexOf(up) < 0) ps.push(up);
+      out = [{ v: "", ic: panelEpicIcon(null, 16), t: "No epic", on: !d.parent }].concat(ps.filter(function (e) { return e !== t && !(t.id && under(e, keyOf(t))); }).map(function (e) { return { v: keyOf(e), ic: panelEpicIcon(e, 16), t: e.data.title || keyOf(e), on: d.parent === keyOf(e) }; }));
+    }
+    out = out.filter(function (x) { return !lq || x.t.toLowerCase().indexOf(lq) >= 0; });
+    if (extra) (f === "due" || f === "estimate" ? out.unshift(extra) : out.push(extra));
+    out.forEach(function (x, i) { if (f !== "estimate") x.k = i < 9 ? String(i + 1) : ""; });
+    return out;
+  }
+  function drawMenu(hotV) {
+    if (!menu) return;
+    var list = menu.list = menuItems(), multi = MULTI[menu.f];
+    if (hotV !== undefined) menu.hot = Math.max(0, list.map(function (x) { return x.v; }).indexOf(hotV));
+    if (menu.hot < 0) menu.hot = Math.max(0, multi ? 0 : list.map(function (x) { return !!x.on; }).indexOf(true));
+    menu.hot = Math.min(menu.hot, Math.max(0, list.length - 1));
+    $("dd-list").innerHTML = list.map(function (x, i) {
+      return '<li role="option" id="dd-' + i + '" data-i="' + i + '" aria-selected="' + !!x.on + '"' + (i === menu.hot ? " data-hot" : "") + ">" + (multi ? '<span class="cb" aria-hidden="true">' + (x.on ? "✓" : "") + "</span>" : "") +
+        x.ic + '<span class="t">' + esc(x.t) + "</span>" + (!multi && x.on ? '<span class="tick" aria-hidden="true">✓</span>' : "") + (x.k ? "<kbd>" + x.k + "</kbd>" : "") + "</li>";
+    }).join("") || '<li aria-disabled="true">No match</li>';
+    $("dd-q").setAttribute("aria-activedescendant", list.length ? "dd-" + menu.hot : "");
+    var h = $("dd-list").querySelector("[data-hot]"); if (h) h.scrollIntoView({ block: "nearest" });
+  }
+  function markOpen() {
+    $("panel").querySelectorAll("[data-m]").forEach(function (b) { var on = !!(menu && menu.f === b.getAttribute("data-m") && menu.id === (drafting ? null : openId) && menu.mine); b.classList.toggle("open", on); b.setAttribute("aria-expanded", on); });
+  }
+  function openMenu(f, id, at) {
+    if (ro || !at) return;
+    closeMenu(false);
+    menu = { f: f, id: id, hot: -1, mine: $("panel").contains(at) };
+    var dd = $("dd"), q = $("dd-q");
+    q.value = ""; q.placeholder = ASK[f]; q.setAttribute("aria-label", ASK[f]); dd.setAttribute("aria-label", ASK[f]);
+    $("dd-list").setAttribute("aria-multiselectable", !!MULTI[f]);
+    dd.hidden = false; drawMenu(); markOpen();
+    // Below what opened it, else above; never off the page.
+    var r = at.getBoundingClientRect(), w = dd.offsetWidth, h = dd.offsetHeight, top = r.bottom + 4;
+    if (top + h > innerHeight - 8 && r.top - h - 4 > 8) top = r.top - h - 4;
+    dd.style.top = Math.max(8, top) + "px"; dd.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
+    // A phone's keyboard would cover the menu: a finger picks, so focus the menu, not its filter.
+    (matchMedia("(pointer: fine)").matches ? q : dd).focus();
+  }
+  function closeMenu(back) {
+    if (!menu) return;
+    var m = menu; menu = null; clearTimeout(estTimer); $("dd").hidden = true; markOpen();
+    if (!back) return;
+    var b = m.mine ? $("panel").querySelector('[data-m="' + m.f + '"]') : document.querySelector('#main [data-id="' + (window.CSS && CSS.escape ? CSS.escape(m.id) : m.id) + '"]');
+    if (b) b.focus();
+  }
+  function setField(id, f, v) {
+    if (f === "estimate" && v !== "") v = Number(v);
+    if (!id) { keepDraft(); draft[f] = v; drawPanel(); return; }
+    if (f === "state") { move(id, v, null); return; }
+    var c = {}; c[f] = v; save(id, c);
+  }
+  function pick(x) {
+    if (!x || !menu) return;
+    var f = menu.f, id = menu.id, t = id ? tasks[id] : { data: draft };
+    if (!t) { closeMenu(false); return; }
+    if (MULTI[f]) {
+      var cur = arr(t.data[f]).slice(), on = cur.some(function (y) { return same(f, y, x.v); });
+      cur = on ? cur.filter(function (y) { return !same(f, y, x.v); }) : cur.concat([x.v]).slice(0, 10);
+      $("dd-q").value = ""; setField(id, f, cur); drawMenu(x.v); return;
+    }
+    if (!x.on) setField(id, f, x.v);
+    closeMenu(true);
+  }
+  function menuFor(f) {
+    var p = $("panel"), m = p.querySelector(".more");
+    if ((f === "parent" || f === "reviewers") && m) m.open = moreOpen = true;
+    openMenu(f, drafting ? null : openId, p.querySelector('[data-m="' + f + '"]'));
+  }
+  $("dd").addEventListener("keydown", function (e) {
+    if (!menu) return;
+    var q = $("dd-q"), n = menu.list.length, k = e.key;
+    if (k === "Escape" || k === "Tab") { e.preventDefault(); e.stopPropagation(); closeMenu(true); return; }
+    if (k === "ArrowDown" || k === "ArrowUp") { e.preventDefault(); e.stopPropagation(); if (n) { menu.hot = (menu.hot + (k === "ArrowDown" ? 1 : -1) + n) % n; drawMenu(); } return; }
+    if (k === "Enter") { e.preventDefault(); e.stopPropagation(); pick(menu.list[menu.hot]); return; }
+    if (/^[0-9]$/.test(k) && !q.value && !e.metaKey && !e.ctrlKey) {
+      e.stopPropagation();
+      // Estimates: 1, 2, 3, 5 and 8 pick that many points, unless another digit follows (13).
+      if (menu.f === "estimate") { if (e.target !== q) { e.preventDefault(); q.value = k; drawMenu(); } clearTimeout(estTimer); estTimer = setTimeout(function () { if (menu && q.value === k) pick(menu.list.filter(function (x) { return x.k === k; })[0]); }, 400); return; }
+      var x = menu.list.filter(function (y) { return y.k === k; })[0]; if (x) { e.preventDefault(); pick(x); }
+    }
+  });
+  $("dd-q").addEventListener("input", function () { if (menu) { menu.hot = 0; drawMenu(); } });
+  $("dd-list").addEventListener("mousedown", function (e) { e.preventDefault(); });
+  $("dd-list").addEventListener("mousemove", function (e) {
+    var li = e.target.closest("li[data-i]"); if (!li || !menu || +li.getAttribute("data-i") === menu.hot) return;
+    menu.hot = +li.getAttribute("data-i"); $("dd-list").querySelectorAll("[data-hot]").forEach(function (x) { x.removeAttribute("data-hot"); }); li.setAttribute("data-hot", ""); $("dd-q").setAttribute("aria-activedescendant", li.id);
+  });
+  $("dd-list").addEventListener("click", function (e) { var li = e.target.closest("li[data-i]"); if (li && menu) pick(menu.list[+li.getAttribute("data-i")]); });
+  // A press anywhere else closes it; pressing its own button again doesn't open it a second time.
+  document.addEventListener("pointerdown", function (e) {
+    if (!menu || $("dd").contains(e.target)) return;
+    var b = e.target.closest && e.target.closest("#panel [data-m]"); shut = b && menu.mine && b.getAttribute("data-m") === menu.f ? Date.now() : 0;
+    closeMenu(false);
+  }, true);
+  window.addEventListener("scroll", function (e) { if (menu && !$("dd").contains(e.target)) closeMenu(false); }, true);
+  window.addEventListener("resize", function () { closeMenu(false); });
+  $("panel").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-m]"); if (!b || ro) return;
+    if (Date.now() - shut < 400) { shut = 0; return; }
+    openMenu(b.getAttribute("data-m"), drafting ? null : openId, b);
+  });
+  // The strip is one Tab stop: ← and → move along it, ↓ opens a button's menu.
+  $("panel").addEventListener("keydown", function (e) {
+    var b = e.target.closest(".sbtn"); if (!b) return;
+    var all = [].slice.call($("panel").querySelectorAll(".sbtn")), i = all.indexOf(b), k = e.key;
+    if (k === "ArrowDown" && !ro) { e.preventDefault(); openMenu(b.getAttribute("data-m"), drafting ? null : openId, b); return; }
+    var n = k === "ArrowRight" ? i + 1 : k === "ArrowLeft" ? i - 1 : k === "Home" ? 0 : k === "End" ? all.length - 1 : -2;
+    if (n === -2) return;
+    e.preventDefault(); n = (n + all.length) % all.length;
+    all.forEach(function (x, j) { x.tabIndex = j === n ? 0 : -1; }); all[n].focus();
+  });
   function parseList(name, v) {
     if (name === "assignees" || name === "reviewers") return String(v || "").split(",").map(who).filter(Boolean).slice(0, 10);
     var parts = String(v || "").split(/[\s,]+/).filter(Boolean);
@@ -813,8 +1020,8 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     if (name === "title" && !change.title) { note("A task needs a title.", true); drawPanel(); return; }
     save(openId, change);
   }
-  function openTask(id) { drafting = false; openId = id; writeHash(); draw(); drawPanel(); }
-  function closePanel() { openId = null; drafting = false; writeHash(); draw(); drawPanel(); }
+  function openTask(id) { closeMenu(false); drafting = false; draft = null; openId = id; writeHash(); draw(); drawPanel(); }
+  function closePanel() { closeMenu(false); openId = null; drafting = false; draft = null; writeHash(); draw(); drawPanel(); }
   // #task=KEY from a link: open it once the tasks are here, with its column in view.
   function follow() {
     if (!wantTask || !live) return;
@@ -878,16 +1085,18 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   }
   // A new task shows at once with its key to come; its key is claimed, then it is made, one claim at a time.
   var claims = Promise.resolve(), made = 0;
+  // The new task's fields as they stand: the menus' picks, and what's typed in the panel.
+  function keepDraft() { $("panel").querySelectorAll("[data-f]").forEach(function (el) { var f = el.getAttribute("data-f"); draft[f] = fieldValue(f, el.value); }); }
   function createTask() {
-    var p = $("panel"), data = {};
-    p.querySelectorAll("[data-f]").forEach(function (el) { var f = el.getAttribute("data-f"), v = fieldValue(f, el.value); if (v !== "" && !(Array.isArray(v) && !v.length)) data[f] = v; });
-    var ls = []; p.querySelectorAll("[data-label]:checked").forEach(function (el) { ls.push(el.getAttribute("data-label")); }); if (ls.length) data.labels = ls;
+    var data = {};
+    keepDraft(); closeMenu(false);
+    Object.keys(draft).forEach(function (f) { var v = draft[f]; if (v !== "" && v != null && !(Array.isArray(v) && !v.length)) data[f] = v; });
     if (!data.title) { note("A task needs a title.", true); return; }
-    var col = inState(data.state || "todo"), last = col.length ? col[col.length - 1].data.rank : "";
+    var col = columnOf(data.state || "todo"), last = col.length ? col[col.length - 1].data.rank : "";
     data.rank = between(last || "", null);
     var tmp = "new-" + (++made), now = new Date().toISOString();
     tasks[tmp] = { id: tmp, data: Object.assign({ key: "" }, data), revision: 0, author: null, created: now, updated: now, pending: true };
-    drafting = false; openId = null;
+    drafting = false; draft = null; openId = null;
     if (view.mode === "board") view.tab = stateOf(tasks[tmp]);
     draw(); drawPanel(); flash(tmp);
     var run = claims.then(function () { return claimKey(); });
@@ -906,7 +1115,8 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   }
   function move(id, state, beforeId) {
     var t = tasks[id]; if (!t) return;
-    var col = inState(state).filter(function (x) { return x.id !== id; });
+    // Appending (a menu pick, a drop at the end) goes after the whole column, cards a filter or sprint hides included.
+    var col = (beforeId ? inState(state) : columnOf(state)).filter(function (x) { return x.id !== id; });
     var at = beforeId ? col.findIndex(function (x) { return x.id === beforeId; }) : col.length;
     if (at < 0) at = col.length;
     var prev = at > 0 ? col[at - 1].data.rank : "", next = at < col.length ? col[at].data.rank : null;
@@ -961,23 +1171,31 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   var actions = [
     { label: "New task", key: "N", edit: true, run: newTask },
     { label: "Board or list", key: "⌘B", run: toggleView },
-    { label: "Change status", key: "S", task: true, edit: true, run: function () { focusField("state"); } },
-    { label: "Assign", key: "A", task: true, edit: true, run: function () { focusField("assignees"); } },
-    { label: "Priority", key: "P", task: true, edit: true, run: function () { focusField("priority"); } },
-    { label: "Labels", key: "L", task: true, edit: true, run: function () { var el = $("panel").querySelector("[data-label]"); if (el) el.focus(); } },
-    { label: "Due date", key: "D", task: true, edit: true, run: function () { focusField("due"); } },
-    { label: "Epic", key: "E", task: true, edit: true, run: function () { focusField("parent"); } },
+    { label: "Change status", key: "S", task: true, edit: true, run: function () { menuFor("state"); } },
+    { label: "Priority", key: "P", task: true, edit: true, run: function () { menuFor("priority"); } },
+    { label: "Assign", key: "A", task: true, edit: true, run: function () { menuFor("assignees"); } },
+    { label: "Due date", key: "D", task: true, edit: true, run: function () { menuFor("due"); } },
+    { label: "Estimate", key: "E", task: true, edit: true, run: function () { menuFor("estimate"); } },
+    { label: "Labels", key: "L", task: true, edit: true, run: function () { menuFor("labels"); } },
+    { label: "Epic", key: "G", task: true, edit: true, run: function () { menuFor("parent"); } },
     { label: "Next task", key: "J", run: function () { step(1); } },
     { label: "Previous task", key: "K", run: function () { step(-1); } },
     { label: "Show or fold done tasks", key: "⇧D", run: function () { view.showDone = !view.showDone; keepView(); draw(); } },
     { label: "Epics", key: "⇧E", run: function () { setMode("epics"); } },
     { label: "Close the task", key: "×", task: true, run: closePanel }
   ];
-  function newTask() { if (ro) return; openId = null; drafting = true; draw(); drawPanel(); }
+  function newTask() {
+    if (ro) return;
+    closeMenu(false); openId = null; drafting = true;
+    draft = { state: view.mode === "board" && view.tab !== "done" ? view.tab : "todo", priority: "none" };
+    if (oneEpic()) draft.parent = oneEpic();
+    if (view.sprint) draft.sprint = view.sprint === ":now" ? sprintNow() : view.sprint;
+    draw(); drawPanel();
+    setTimeout(function () { var i = $("panel").querySelector('[data-f="title"]'); if (i) i.focus(); }, 0);
+  }
   function setMode(m) { view.mode = m; keepView(); draw(); }
   function toggleView() { setMode(view.mode === "board" ? "list" : "board"); }
   function pickEpic(k) { if (view.mode === "epics") view.mode = "board"; var f = cleanFilter(view.filter); f.epic = k ? [k] : []; setFilter(f); }
-  function focusField(f) { var el = $("panel").querySelector('[data-f="' + f + '"]'); if (el) el.focus(); }
   function step(dir) {
     var order = [];
     STATES.forEach(function (s) { if (s[0] !== "done" || view.showDone) inState(s[0]).forEach(function (t) { order.push(t.id); }); });
@@ -1061,6 +1279,15 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     if (stops.length < 2) return;
     var i = stops.indexOf(e.target), n = (i + (e.key === "ArrowRight" ? 1 : -1) + stops.length) % stops.length;
     e.preventDefault(); stops[n].focus();
+  });
+  // A right-click on a card's or row's detail opens the menu that changes it, as the panel's button does. A detail that
+  // isn't a filter (a due date) says which menu it is with data-m.
+  var EDITS = { priority: "priority", assignee: "assignees", label: "labels", estimate: "estimate", epic: "parent" };
+  wrap.addEventListener("contextmenu", function (e) {
+    var b = e.target.closest("[data-m],.fb[data-f]"); if (!b || ro) return;
+    var f = b.getAttribute("data-m") || EDITS[b.getAttribute("data-f")], c = b.closest("#main [data-id]"), id = c ? c.getAttribute("data-id") : $("panel").contains(b) && !drafting ? openId : null;
+    if (!f || !id || !tasks[id] || tasks[id].pending) return;
+    e.preventDefault(); openMenu(f, id, b);
   });
   ["mouseover", "mouseout", "focusin", "focusout"].forEach(function (k) {
     wrap.addEventListener(k, function (e) { var l = e.target.closest && e.target.closest(".lnk[data-ref]"); if (l) hit(l.getAttribute("data-ref"), k === "mouseover" || k === "focusin"); });
