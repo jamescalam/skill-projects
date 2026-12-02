@@ -14,7 +14,7 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 ### Changed
 
 - Solid icons and colour tokens for states, priorities and people; the task panel lies over the board instead of squashing it.
-- Board cards: priority, key and who on top, then the title, then icon-only details. Click any detail to filter by it; Blocked by and Blocking go to the task. The sixth person colour is olive, not red, so red means only Urgent.
+- Board cards: priority, key and who on top, then the title, then icon-only details. Click any detail to filter by it; Blocked by and Blocking go to the task. People's colours are slate and olive instead of amber and red, so amber means only Blocked and red only Urgent.
 - Agents set `blocked_by` whenever a task waits on another, so the board shows where work is stuck.
 - The project home shows counts by status and by epic, and every count, epic and task opens the board at it.
 - New labels without a colour take colour-blind-safe Okabe–Ito colours; stored labels keep theirs.
