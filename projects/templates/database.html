@@ -102,17 +102,21 @@ a.fb:active{background:color-mix(in srgb,var(--accent) 14%,transparent)}
     "st-in_progress": '<circle cx="8" cy="8" r="7" fill="var(--st-in_progress)" opacity=".25"/><path d="M8 1a7 7 0 0 1 0 14z" fill="var(--st-in_progress)"/>',
     "st-in_review": '<circle cx="8" cy="8" r="7" fill="var(--st-in_review)" opacity=".25"/><path d="M8 1a7 7 0 1 1-7 7h7z" fill="var(--st-in_review)"/>',
     "st-done": '<circle cx="8" cy="8" r="7" fill="var(--st-done)"/><path d="M4.8 8.2l2.1 2.1 4.3-4.5" fill="none" stroke="var(--surface)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
-    "st-dropped": '<circle cx="8" cy="8" r="7" fill="var(--st-dropped)"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="var(--surface)" stroke-width="1.7" stroke-linecap="round"/>',
-    "pr-urgent": '<rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="var(--urgent)"/><path d="M8 4.5v4.5" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.6" r="1.1" fill="var(--surface)"/>',
+    "st-dropped": '<circle cx="8" cy="8" r="7" fill="var(--st-dropped)"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="var(--surface)" stroke-width="1.6" stroke-linecap="round"/>',
+    "pr-none": '<rect x="2.5" y="7.25" width="2.5" height="1.5" rx=".75" fill="var(--ic-muted)"/><rect x="6.75" y="7.25" width="2.5" height="1.5" rx=".75" fill="var(--ic-muted)"/><rect x="11" y="7.25" width="2.5" height="1.5" rx=".75" fill="var(--ic-muted)"/>',
+    "pr-urgent": '<rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="var(--urgent)"/><path d="M8 4.6v4.4" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.4" r="1" fill="var(--surface)"/>',
     "pr-high": '<rect x="2" y="9" width="3" height="5" rx="1" fill="var(--ic-ink)"/><rect x="6.5" y="5.5" width="3" height="8.5" rx="1" fill="var(--ic-ink)"/><rect x="11" y="2" width="3" height="12" rx="1" fill="var(--ic-ink)"/>',
     "pr-medium": '<rect x="2" y="9" width="3" height="5" rx="1" fill="var(--ic-ink)"/><rect x="6.5" y="5.5" width="3" height="8.5" rx="1" fill="var(--ic-ink)"/><rect x="11" y="2" width="3" height="12" rx="1" fill="var(--ic-off)"/>',
     "pr-low": '<rect x="2" y="9" width="3" height="5" rx="1" fill="var(--ic-ink)"/><rect x="6.5" y="5.5" width="3" height="8.5" rx="1" fill="var(--ic-off)"/><rect x="11" y="2" width="3" height="12" rx="1" fill="var(--ic-off)"/>',
-    "pr-none": '<rect x="2.5" y="7.25" width="2.5" height="1.5" rx=".75" fill="var(--ic-muted)"/><rect x="6.75" y="7.25" width="2.5" height="1.5" rx=".75" fill="var(--ic-muted)"/><rect x="11" y="7.25" width="2.5" height="1.5" rx=".75" fill="var(--ic-muted)"/>',
-    due: '<rect x="1.5" y="2.5" width="13" height="12" rx="2.5" fill="var(--ic-muted)"/><path d="M1.5 6.5h13" stroke="var(--surface)" stroke-width="1.4"/><path d="M5 1v3M11 1v3" stroke="var(--ic-muted)" stroke-width="1.6" stroke-linecap="round"/>',
-    estimate: '<path d="M8 1.2l6.2 3.5v6.6L8 14.8 1.8 11.3V4.7z" fill="var(--ic-muted)"/><path d="M8 8v6.4M8 8l5.9-3.3M8 8L2.1 4.7" stroke="var(--surface)" stroke-width="1.2" opacity=".85"/>',
-    epic: '<path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="var(--ep, var(--ic-muted))"/>',
+    due: '<rect x="1.5" y="2.5" width="13" height="12" rx="2.5" fill="currentColor"/><path d="M1.5 6.5h13" stroke="var(--surface)" stroke-width="1.4"/><path d="M5 1v3M11 1v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    estimate: '<path d="M8 1.2l6.2 3.5v6.6L8 14.8 1.8 11.3V4.7z" fill="currentColor"/><path d="M8 8v6.4M8 8l5.9-3.3M8 8L2.1 4.7" stroke="var(--surface)" stroke-width="1.2" opacity=".85"/>',
+    epic: '<path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="var(--ep, currentColor)"/>',
+    sprint: '<path d="M13 8a5 5 0 1 1-1.5-3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13.4 1.3v4.3H9.1z" fill="currentColor"/>',
     blocked: '<circle cx="8" cy="8" r="7" fill="var(--blocked)"/><path d="M4.8 11.2l6.4-6.4" stroke="var(--surface)" stroke-width="1.7" stroke-linecap="round"/>',
-    person: '<circle cx="8" cy="5.2" r="3.2" fill="var(--ic-muted)"/><path d="M2 14.5a6 6 0 0 1 12 0z" fill="var(--ic-muted)"/>'
+    blocking: '<circle cx="8" cy="8" r="7" fill="var(--blocked)"/><path d="M4.5 8h7" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round"/>',
+    reviewer: '<path d="M1 8s2.6-5 7-5 7 5 7 5-2.6 5-7 5-7-5-7-5z" fill="currentColor"/><circle cx="8" cy="8" r="2.4" fill="var(--surface)"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/>',
+    label: '<path d="M1.5 2.8c0-.7.6-1.3 1.3-1.3h5l6.7 6.7-6.3 6.3-6.7-6.7z" fill="currentColor"/><circle cx="5" cy="5" r="1.3" fill="var(--surface)"/>',
+    person: '<circle cx="8" cy="5" r="3.2" fill="currentColor"/><path d="M1.8 14.5a6.2 5 0 0 1 12.4 0z" fill="currentColor"/>'
   };
   function icon(key, size) { size = size || 14; return '<svg class="ic" width="' + size + '" height="' + size + '" viewBox="0 0 16 16" aria-hidden="true">' + (ICONS[key] || "") + "</svg>"; }
   // Avatar colour: the same hash as the board's, → var(--av-N).
