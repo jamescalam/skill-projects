@@ -10,7 +10,11 @@
 <meta name="ss-records" content="{{SOURCE}}/tasks {{SOURCE}}/labels {{SOURCE}}/settings">
 <style>
 :root{--ground:#fbfbfa;--ink:#1b1b1d;--surface:#fff;--accent:#4f46e5;--on-accent:#fff;--muted:#5f6068;--rule:#e6e6e3;--radius:6px;
-  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --st-backlog:#8a8f98;--st-todo:#5f6068;--st-in_progress:#b07d04;--st-in_review:#16a34a;--st-done:#3a3b42;--st-dropped:#8a8f98;
+  --urgent:#b91c1c;--blocked:#b45309;--ic-ink:#3a3b42;--ic-off:#c9cad0;--ic-muted:#8a8f98;
+  --epic-1:#0072B2;--epic-2:#009E73;--epic-3:#D55E00;--epic-4:#CC79A7;
+  --av-1:#9d174d;--av-2:#0e7490;--av-3:#b45309;--av-4:#7c3aed;--av-5:#15803d;--av-6:#be123c}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.4 var(--font)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -29,6 +33,33 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn.primary .kbd{color:inherit;border-color:currentColor}
 .kbd{font:12px ui-monospace,monospace;border:1px solid var(--rule);border-radius:4px;padding:0 5px;color:var(--muted)}
 .note{margin:8px 16px 0;font-size:14px;color:var(--muted)}
+.ic{flex:none;display:block}
+.av2{flex:none;display:inline-grid;place-items:center;border-radius:50%;background:var(--av);color:#fff;font-weight:600;line-height:1}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 16px;border-bottom:1px solid var(--rule);font-size:13px}
+.filters[hidden]{display:none}
+.flab{color:var(--muted);margin-right:2px}
+.fchip{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 0 0 8px;border:1px solid var(--rule);border-radius:99px;background:var(--surface)}
+.fchip{max-width:100%}
+.fchip b{font-weight:500;color:var(--muted)}
+.fchip .fv{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:32ch}
+.fx{border:0;background:none;width:24px;height:24px;border-radius:50%;cursor:pointer;color:var(--muted);font-size:15px;line-height:1}
+.fx:hover,.clear:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+.clear{margin-left:auto;border:0;background:none;color:var(--muted);cursor:pointer;min-height:26px;padding:0 6px;border-radius:6px;display:inline-flex;gap:6px;align-items:center}
+/* A detail you can click to filter by it (.fb), or an amber link to the task it names (.lnk): icon first, its name (.w)
+   slides out on the card or row's hover, focus and selection. Each has a 24 px hit area; Tab stops only on the title. */
+.fb,.lnk{position:relative;z-index:1;border:0;background:none;padding:1px 3px;margin:-1px -3px;border-radius:4px;font-size:13px;line-height:18px;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;white-space:nowrap}
+.fb::before,.lnk::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,24px);height:max(100%,24px);transform:translate(-50%,-50%)}
+.fb:hover,.lnk:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.fb[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.lnk{color:var(--blocked)}
+.w{display:inline-block;max-width:0;margin-left:0;opacity:0;overflow:hidden;white-space:nowrap;vertical-align:bottom;transition:max-width 200ms ease-out,margin-left 200ms ease-out,opacity 150ms ease-out}
+:is(.card,.row):is(:hover,:focus-within,[aria-current="true"]) .w{max-width:18ch;margin-left:5px;opacity:1}
+.labs{display:inline-flex;align-items:center}
+.labs .dot{width:10px;height:10px;box-shadow:0 0 0 2px var(--surface)}
+.labs .fb+.fb{margin-left:-9px;transition:margin-left 200ms ease-out}
+:is(.card,.row):is(:hover,:focus-within,[aria-current="true"]) .labs .fb+.fb{margin-left:4px}
+.ref-hit{border-color:var(--blocked)!important;box-shadow:0 0 0 1px var(--blocked)}
+.none{margin:4px 2px;font-size:13px;color:var(--muted)}
 .note:empty{margin:0}
 .note.bad{color:#b91c1c}
 .wrap{container-type:inline-size}
@@ -56,6 +87,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
 .av{width:16px;height:16px;border-radius:50%;background:var(--rule);color:var(--ink);font-size:11px;display:inline-grid;place-items:center}
 .fold{color:var(--muted)}
+.card.fold{font-size:13px;min-height:36px;padding:8px 12px}
 .empty{font-size:14px;color:var(--muted);padding:4px 2px}
 table.list{width:calc(100% - 32px);margin:16px;border-collapse:collapse;font-size:14px}
 .list th{text-align:left;font-weight:600;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--rule)}
@@ -123,10 +155,14 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   .tabs{display:none}
   .col[data-hide]{display:block}
   .cols{grid-template-columns:repeat(5,minmax(0,1fr))}
-  .split.open{grid-template-columns:60% 40%}
+  .split.open{grid-template-columns:1fr}
   .split.open #main{display:block}
+  /* The panel lies over the page from the right, never squashing it: one grid cell, the panel at its end. */
+  .split>#main,.split>.panel{grid-area:1/1}
   .col h2{display:flex}
-  .panel{border-top:0;border-left:1px solid var(--rule);max-height:calc(100vh - 120px);overflow:auto;position:sticky;top:0}
+  .panel{justify-self:end;align-self:start;width:min(480px,40%);z-index:2;border-top:0;border-left:1px solid var(--rule);max-height:100vh;overflow:auto;position:sticky;top:0;
+    box-shadow:-12px 0 32px rgba(17,17,26,.12);clip-path:inset(0 0 0 -48px);animation:over .16s ease-out}
+  @keyframes over{from{transform:translateX(24px)}to{transform:none}}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -147,6 +183,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   <button type="button" class="btn" id="cmd-btn">Command menu <span class="kbd">⌘K</span></button>
   <button type="button" class="btn primary" id="new-btn">New task <span class="kbd">N</span></button>
 </div>
+<div class="filters" id="filters" role="region" aria-label="Filters" hidden></div>
 <p class="note" id="note" aria-live="polite"></p>
 <div class="wrap">
   <div class="tabs" id="tabs" role="tablist" aria-label="Status"></div>
@@ -167,9 +204,50 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   var STATES = [["backlog", "Backlog"], ["todo", "Todo"], ["in_progress", "In progress"], ["in_review", "In review"], ["done", "Done"]];
   // Epics list what's moving first, then what's next, then what's done.
   var STATE_AT = { in_progress: 0, in_review: 1, todo: 2, backlog: 3, done: 4, dropped: 5 };
-  var STATE_COLOR = { done: "#15803d", in_review: "#b45309", in_progress: "#4f46e5", todo: "#8b8d98", backlog: "#c8c8c4" };
   var PRIORITIES = [["urgent", "Urgent"], ["high", "High"], ["medium", "Medium"], ["low", "Low"], ["none", "No priority"]];
   var VIEW_KEY = "projects-board:" + SRC;
+  // Solid icons, drawn on 16 x 16. State colours come from the --st-* tokens; due, estimate and the like take the text's colour.
+  var ICONS = {
+    "st-backlog": '<circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--st-backlog)" stroke-width="1.6" stroke-dasharray="2.2 1.9"/>',
+    "st-todo": '<circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--st-todo)" stroke-width="1.8"/>',
+    "st-in_progress": '<circle cx="8" cy="8" r="7" fill="var(--st-in_progress)" opacity=".25"/><path d="M8 1a7 7 0 0 1 0 14z" fill="var(--st-in_progress)"/>',
+    "st-in_review": '<circle cx="8" cy="8" r="7" fill="var(--st-in_review)" opacity=".25"/><path d="M8 1a7 7 0 1 1-7 7h7z" fill="var(--st-in_review)"/>',
+    "st-done": '<circle cx="8" cy="8" r="7" fill="var(--st-done)"/><path d="M4.8 8.2l2.1 2.1 4.3-4.5" fill="none" stroke="var(--surface)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    "st-dropped": '<circle cx="8" cy="8" r="7" fill="var(--st-dropped)"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="var(--surface)" stroke-width="1.6" stroke-linecap="round"/>',
+    "pr-none": '<rect x="2.5" y="7.25" width="2.5" height="1.5" rx=".75" fill="var(--ic-muted)"/><rect x="6.75" y="7.25" width="2.5" height="1.5" rx=".75" fill="var(--ic-muted)"/><rect x="11" y="7.25" width="2.5" height="1.5" rx=".75" fill="var(--ic-muted)"/>',
+    "pr-urgent": '<rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="var(--urgent)"/><path d="M8 4.6v4.4" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.4" r="1" fill="var(--surface)"/>',
+    "pr-high": '<rect x="2" y="9" width="3" height="5" rx="1" fill="var(--ic-ink)"/><rect x="6.5" y="5.5" width="3" height="8.5" rx="1" fill="var(--ic-ink)"/><rect x="11" y="2" width="3" height="12" rx="1" fill="var(--ic-ink)"/>',
+    "pr-medium": '<rect x="2" y="9" width="3" height="5" rx="1" fill="var(--ic-ink)"/><rect x="6.5" y="5.5" width="3" height="8.5" rx="1" fill="var(--ic-ink)"/><rect x="11" y="2" width="3" height="12" rx="1" fill="var(--ic-off)"/>',
+    "pr-low": '<rect x="2" y="9" width="3" height="5" rx="1" fill="var(--ic-ink)"/><rect x="6.5" y="5.5" width="3" height="8.5" rx="1" fill="var(--ic-off)"/><rect x="11" y="2" width="3" height="12" rx="1" fill="var(--ic-off)"/>',
+    due: '<rect x="1.5" y="2.5" width="13" height="12" rx="2.5" fill="currentColor"/><path d="M1.5 6.5h13" stroke="var(--surface)" stroke-width="1.4"/><path d="M5 1v3M11 1v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    estimate: '<path d="M8 1.2l6.2 3.5v6.6L8 14.8 1.8 11.3V4.7z" fill="currentColor"/><path d="M8 8v6.4M8 8l5.9-3.3M8 8L2.1 4.7" stroke="var(--surface)" stroke-width="1.2" opacity=".85"/>',
+    epic: '<path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="var(--ep, currentColor)"/>',
+    sprint: '<path d="M13 8a5 5 0 1 1-1.5-3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13.4 1.3v4.3H9.1z" fill="currentColor"/>',
+    blocked: '<circle cx="8" cy="8" r="7" fill="var(--blocked)"/><path d="M4.8 11.2l6.4-6.4" stroke="var(--surface)" stroke-width="1.7" stroke-linecap="round"/>',
+    blocking: '<circle cx="8" cy="8" r="7" fill="var(--blocked)"/><path d="M4.5 8h7" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round"/>',
+    reviewer: '<path d="M1 8s2.6-5 7-5 7 5 7 5-2.6 5-7 5-7-5-7-5z" fill="currentColor"/><circle cx="8" cy="8" r="2.4" fill="var(--surface)"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/>',
+    label: '<path d="M1.5 2.8c0-.7.6-1.3 1.3-1.3h5l6.7 6.7-6.3 6.3-6.7-6.7z" fill="currentColor"/><circle cx="5" cy="5" r="1.3" fill="var(--surface)"/>',
+    person: '<circle cx="8" cy="5" r="3.2" fill="currentColor"/><path d="M1.8 14.5a6.2 5 0 0 1 12.4 0z" fill="currentColor"/>'
+  };
+  function icon(key, size) { size = size || 14; return '<svg class="ic" width="' + size + '" height="' + size + '" viewBox="0 0 16 16" aria-hidden="true">' + (ICONS[key] || "") + "</svg>"; }
+  // A person's colour, the same on every page of the project: one of --av-1 to --av-6.
+  function avatarIndex(h) {
+    h = String(h || "").trim().toLowerCase().replace(/^@/, "");
+    for (var i = 0, n = 0; i < h.length; i++) n = (n * 31 + h.charCodeAt(i)) >>> 0;
+    return n % 6 + 1;
+  }
+  // What a board can be filtered by: AND across fields, OR within one. Status isn't a filter: it's the columns.
+  var FIELDS = ["epic", "assignee", "label", "priority", "estimate", "blocked"];
+  var FIELD_NAME = { epic: "Epic", assignee: "Assignee", label: "Label", priority: "Priority", estimate: "Estimate", blocked: "Blocked" };
+  function cleanFilter(f) {
+    var out = {};
+    FIELDS.forEach(function (k) {
+      var v = Array.isArray(f && f[k]) ? f[k] : [];
+      out[k] = k === "estimate" ? v.map(Number).filter(function (n) { return isFinite(n) && n > 0; }) : v.map(String).filter(Boolean);
+      out[k] = out[k].filter(function (x, i) { return out[k].indexOf(x) === i; }).slice(0, 20);
+    });
+    return out;
+  }
 
   // --- Talking to the viewer: every read and write goes through it, as the reader. ---
   var framed = window.parent !== window;
@@ -228,9 +306,38 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
 
   // --- State ---
   var tasks = {}, labels = {}, settings = null;
-  var view = { mode: "board", tab: "todo", showDone: false, epic: "", sprint: "" };
-  try { var saved = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}"); if (saved && typeof saved === "object") { if (saved.mode === "list" || saved.mode === "epics") view.mode = saved.mode; view.epic = String(saved.epic || ""); view.sprint = String(saved.sprint || ""); if (saved.tab) view.tab = String(saved.tab); view.showDone = !!saved.showDone; view.ro = !!saved.ro; } } catch (e) {}
+  var view = { mode: "board", tab: "todo", showDone: false, sprint: "", filter: cleanFilter() };
+  try { var saved = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}"); if (saved && typeof saved === "object") { if (saved.mode === "list" || saved.mode === "epics") view.mode = saved.mode; view.filter = cleanFilter(saved.filter || { epic: saved.epic ? [saved.epic] : [] }); view.sprint = String(saved.sprint || ""); if (saved.tab) view.tab = String(saved.tab); view.showDone = !!saved.showDone; view.ro = !!saved.ro; } } catch (e) {}
   function keepView() { try { localStorage.setItem(VIEW_KEY, JSON.stringify(view)); } catch (e) {} }
+  // The filter, the open task and a status live in the address too, so a link opens the board just so:
+  // #f=epic:PROJ-1,PROJ-2|assignee:%40loupe&s=in_review&task=PROJ-28 (values encodeURIComponent). A hash on load wins.
+  var wantTask = "";
+  function readHash() {
+    var got = {};
+    String(location.hash || "").replace(/^#/, "").split("&").forEach(function (p) { var i = p.indexOf("="); if (i > 0) got[p.slice(0, i)] = p.slice(i + 1); });
+    var dec = function (v) { try { return decodeURIComponent(v); } catch (e) { return v; } };
+    // A hash is the whole view, reload included: its filter (none if it names none) and every sprint, so the board
+    // shows just what a link counted. The saved view comes back only when there's no hash; a hash's view is saved in its place.
+    var link = "f" in got || !!got.s || !!got.task;
+    if (link) {
+      var f = {};
+      String(got.f || "").split("|").forEach(function (g) { var i = g.indexOf(":"); if (i > 0) f[g.slice(0, i)] = g.slice(i + 1).split(",").filter(Boolean).map(dec); });
+      view.filter = cleanFilter(f); view.sprint = "";
+      if (view.mode === "epics") view.mode = "board";
+    }
+    if (got.s && STATES.some(function (x) { return x[0] === got.s; })) { view.mode = "board"; view.tab = got.s; if (got.s === "done") view.showDone = true; }
+    if (link) keepView();
+    if (got.task) wantTask = dec(got.task).toUpperCase();
+  }
+  function writeHash() {
+    var f = FIELDS.filter(function (k) { return view.filter[k].length; }).map(function (k) { return k + ":" + view.filter[k].map(function (v) { return encodeURIComponent(v); }).join(","); }).join("|");
+    var parts = [], t = openId && tasks[openId] && keyOf(tasks[openId]);
+    if (f) parts.push("f=" + f);
+    if (t) parts.push("task=" + encodeURIComponent(t));
+    var h = parts.length ? "#" + parts.join("&") : "";
+    if (h !== location.hash) try { history.replaceState(null, "", h || location.pathname + location.search); } catch (e) {}
+  }
+  readHash();
   // The last tasks this reader saw, so a board they open again draws at once and then catches up.
   var CACHE_KEY = "projects-cache:" + SRC;
   var cacheTimer = 0;
@@ -250,7 +357,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
       settings = c.s || null; showProduct(); return true;
     } catch (e) { return false; }
   }
-  var openId = null, drafting = false, loaded = false;
+  var openId = null, drafting = false, loaded = false, live = false;
   // A board shown to everyone answers those who can't open the project read only: the same board with nothing to edit,
   // read again when they come back to it, since only people on the project hear changes live when signed out.
   var ro = false;
@@ -322,7 +429,68 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
       return String(x.created || "") < String(y.created || "") ? -1 : 1;
     });
   }
-  function inState(s) { return sorted(Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(function (t) { return stateOf(t) === s && !isEpic(t) && (!view.epic || under(t, view.epic)) && inSprint(t); })); }
+  function inState(s, all) { return sorted(Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(function (t) { return stateOf(t) === s && !isEpic(t) && inSprint(t) && (all || passes(t)); })); }
+  function person(h) { return String(h || "").trim().toLowerCase().replace(/^@/, ""); }
+  function valuesOf(t, f) {
+    if (f === "epic") { var out = []; for (var p = epicOf(t), n = 0; p && n < 20; p = epicOf(p), n++) out.push(keyOf(p)); return out; }
+    if (f === "assignee") return arr(t.data.assignees).map(person).filter(Boolean);
+    if (f === "label") return arr(t.data.labels);
+    if (f === "priority") return [t.data.priority || "none"];
+    if (f === "estimate") return Number(t.data.estimate) > 0 ? [Number(t.data.estimate)] : [];
+    if (f === "blocked") return openBlockers(t).length ? ["yes"] : [];
+    return [];
+  }
+  function passes(t) {
+    return FIELDS.every(function (f) {
+      var want = view.filter[f]; if (!want.length) return true;
+      var have = valuesOf(t, f).map(String);
+      return want.some(function (w) { return have.indexOf(f === "assignee" ? person(w) : String(w)) >= 0; });
+    });
+  }
+  function filtered() { return FIELDS.some(function (f) { return view.filter[f].length; }); }
+  function isOn(f, v) { return view.filter[f].some(function (w) { return f === "assignee" ? person(w) === person(v) : String(w) === String(v); }); }
+  // The one epic the board is narrowed to, if it's one: its heading shows above the board.
+  function oneEpic() { return view.filter.epic.length === 1 ? view.filter.epic[0] : ""; }
+  function setFilter(f) { view.filter = cleanFilter(f); keepView(); writeHash(); draw(); }
+  function toggleFilter(f, v) {
+    var next = cleanFilter(view.filter);
+    next[f] = isOn(f, v) ? next[f].filter(function (w) { return !(f === "assignee" ? person(w) === person(v) : String(w) === String(v)); }) : next[f].concat([v]);
+    setFilter(next);
+  }
+  // A detail on a card or row: click (or Return) filters by it. ← and → reach it; Tab doesn't.
+  function fb(f, v, label, inner, word) {
+    return '<button type="button" class="fb" data-f="' + f + '" data-v="' + esc(v) + '" aria-pressed="' + isOn(f, v) + '" aria-label="Filter by ' + esc(FIELD_NAME[f].toLowerCase()) + ": " + esc(label) +
+      '" title="' + esc(FIELD_NAME[f]) + ": " + esc(label) + '" tabindex="-1">' + inner + (word ? '<span class="w" aria-hidden="true">' + esc(word) + "</span>" : "") + "</button>";
+  }
+  // Blocked by / Blocking: an amber link; hover outlines the task it names, click goes to it.
+  function lnk(rel, key) {
+    return '<button type="button" class="lnk" data-ref="' + esc(key) + '" aria-label="' + esc(rel) + " " + esc(key) + ": go to " + esc(key) + '" title="' + esc(rel) + " " + esc(key) + '" tabindex="-1">' +
+      icon(rel === "Blocking" ? "blocking" : "blocked", 13) + '<span class="w" aria-hidden="true">' + esc(key) + "</span></button>";
+  }
+  function avatar(h, size) {
+    var n = String(h || "").replace(/^@/, ""); size = size || 18;
+    return '<span class="av2" style="--av:var(--av-' + avatarIndex(n) + ");width:" + size + "px;height:" + size + "px;font-size:" + Math.round(size * 0.55) + 'px">' + esc(n.slice(0, 1).toUpperCase()) + "</span>";
+  }
+  function epicColor(t) { var i = epics().indexOf(t); return i < 0 ? "currentColor" : "var(--epic-" + (i % 4 + 1) + ")"; }
+  // What a filter value says in its chip.
+  function filterWord(f, v) {
+    if (f === "epic") { var e = byKey(v); return e ? e.data.title || v : v; }
+    if (f === "label") return labels[v] ? labels[v].data.name : v;
+    if (f === "priority") return (PRIORITIES.filter(function (x) { return x[0] === v; })[0] || [v, v])[1];
+    if (f === "estimate") return v + " pt" + (Number(v) === 1 ? "" : "s");
+    if (f === "blocked") return "";
+    return String(v).replace(/^@/, "");
+  }
+  function drawFilters() {
+    var bar = $("filters"), on = filtered();
+    bar.hidden = !on;
+    if (!on) { bar.innerHTML = ""; return; }
+    bar.innerHTML = '<span class="flab">Filtered</span>' + FIELDS.map(function (f) {
+      return view.filter[f].map(function (v) { var w = filterWord(f, v);
+        return '<span class="fchip"><b>' + esc(FIELD_NAME[f]) + "</b>" + (w ? '<span class="fv">' + esc(w) + "</span>" : "") + '<button type="button" class="fx" data-f="' + f + '" data-v="' + esc(v) + '" aria-label="Remove ' + esc(FIELD_NAME[f]) + (w ? ": " + esc(w) : "") + '">×</button></span>'; }).join("");
+    }).join("") + '<button type="button" class="clear" id="clear-f">Clear <span class="kbd">Esc</span></button>';
+  }
+  function count(s) { var n = inState(s).length, m = inState(s, true).length; return filtered() ? n + " of " + m : String(n); }
   function blocks(t) { var k = keyOf(t); if (!k) return []; return Object.keys(tasks).map(function (i) { return tasks[i]; }).filter(function (o) { return arr(o.data.blocked_by).indexOf(k) >= 0; }); }
   function openBlockers(t) { return arr(t.data.blocked_by).filter(function (k) { var b = byKey(k); return !b || (stateOf(b) !== "done" && stateOf(b) !== "dropped"); }); }
 
@@ -342,35 +510,37 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   function cardHtml(t) {
     // A div, not a button: browsers don't all let a button be dragged. Enter and Space open it, as a button's would.
     var c = chipsFor(t);
-    return '<div role="button" tabindex="0" class="card" draggable="' + !ro + '" data-id="' + esc(t.id) + '"' + (c ? ' aria-describedby="chips-' + esc(t.id) + '"' : "") + (t.id === openId ? ' aria-current="true"' : "") + ">" +
-      (keyOf(t) ? '<span class="ref">' + esc(keyOf(t)) + "</span>" : t.pending ? '<span class="ref">Adding\u2026</span>' : "") + esc(t.data.title || "Untitled") + (epicOf(t) && keyOf(epicOf(t)) !== view.epic ? '<span class="in">' + esc(epicOf(t).data.title) + "</span>" : "") + c + "</div>";
+    return '<div role="button" tabindex="0" class="card" draggable="' + !ro + '" data-id="' + esc(t.id) + '" data-key="' + esc(keyOf(t)) + '"' + (c ? ' aria-describedby="chips-' + esc(t.id) + '"' : "") + (t.id === openId ? ' aria-current="true"' : "") + ">" +
+      (keyOf(t) ? '<span class="ref">' + esc(keyOf(t)) + "</span>" : t.pending ? '<span class="ref">Adding\u2026</span>' : "") + esc(t.data.title || "Untitled") + (epicOf(t) && keyOf(epicOf(t)) !== oneEpic() ? '<span class="in">' + esc(epicOf(t).data.title) + "</span>" : "") + c + "</div>";
   }
   function drawTabs() {
     var tabs = $("tabs");
     if (view.mode !== "board") { tabs.innerHTML = ""; return; }
     tabs.innerHTML = STATES.map(function (s) {
-      return '<button type="button" role="tab" data-tab="' + s[0] + '" aria-selected="' + (view.tab === s[0]) + '">' + esc(s[1]) + ' <span class="count">' + inState(s[0]).length + "</span></button>";
+      return '<button type="button" role="tab" data-tab="' + s[0] + '" aria-selected="' + (view.tab === s[0]) + '">' + esc(s[1]) + ' <span class="count">' + count(s[0]) + "</span></button>";
     }).join("");
+    var on = tabs.querySelector('[aria-selected="true"]');
+    if (on && (on.offsetLeft < tabs.scrollLeft || on.offsetLeft + on.offsetWidth > tabs.scrollLeft + tabs.clientWidth)) tabs.scrollLeft = on.offsetLeft - 16;
   }
   function drawBoard() {
     return '<div class="cols">' + STATES.map(function (s) {
       var list = inState(s[0]), hide = view.tab !== s[0] ? " data-hide" : "";
       var body;
-      if (s[0] === "done" && !view.showDone) body = list.length ? '<button type="button" class="card fold" data-fold="open">' + list.length + " done · Show</button>" : '<p class="empty">Nothing done yet.</p>';
+      if (s[0] === "done" && !view.showDone) body = list.length ? '<button type="button" class="card fold" data-fold="open">' + list.length + " done · Show</button>" : filtered() && inState(s[0], true).length ? '<p class="none">No tasks match</p>' : '<p class="empty">Nothing done yet.</p>';
       else {
-        body = list.map(cardHtml).join("") || (s[0] === "todo" && !Object.keys(tasks).length ? '<p class="empty">No tasks yet. Press N, or New task, to add the first.</p>' : '<p class="empty">No tasks.</p>');
+        body = list.map(cardHtml).join("") || (s[0] === "todo" && !Object.keys(tasks).length ? '<p class="empty">No tasks yet. Press N, or New task, to add the first.</p>' : filtered() && inState(s[0], true).length ? '<p class="none">No tasks match</p>' : '<p class="empty">No tasks.</p>');
         if (s[0] === "done" && list.length) body += '<button type="button" class="card fold" data-fold="close">Fold done tasks</button>';
       }
-      return '<section class="col" data-state="' + s[0] + '"' + hide + '><h2>' + esc(s[1]) + ' <span class="count">' + list.length + "</span></h2>" + body + "</section>";
+      return '<section class="col" data-state="' + s[0] + '"' + hide + '><h2>' + esc(s[1]) + ' <span class="count">' + count(s[0]) + "</span></h2>" + body + "</section>";
     }).join("") + "</div>";
   }
   function drawList() {
     var rows = STATES.map(function (s) {
       var list = inState(s[0]);
-      var head = '<tr class="group"><td colspan="5">' + esc(s[1]) + ' <span class="count">' + list.length + "</span></td></tr>";
+      var head = '<tr class="group"><td colspan="5">' + esc(s[1]) + ' <span class="count">' + count(s[0]) + "</span></td></tr>" + (!list.length && filtered() && inState(s[0], true).length ? '<tr><td colspan="5" class="none">No tasks match</td></tr>' : "");
       if (s[0] === "done" && !view.showDone) return head + (list.length ? '<tr class="row" data-fold="open"><td colspan="5" class="fold">' + list.length + " done · Show</td></tr>" : "");
       return head + list.map(function (t) {
-        return '<tr class="row" data-id="' + esc(t.id) + '"' + (t.id === openId ? ' aria-current="true"' : "") + "><td>" + esc(keyOf(t)) + "</td><td>" + esc(t.data.title || "Untitled") +
+        return '<tr class="row" data-id="' + esc(t.id) + '" data-key="' + esc(keyOf(t)) + '"' + (t.id === openId ? ' aria-current="true"' : "") + "><td>" + esc(keyOf(t)) + "</td><td>" + esc(t.data.title || "Untitled") +
           "</td><td>" + esc(arr(t.data.assignees).map(who).join(", ")) + "</td><td>" + esc(t.data.priority && t.data.priority !== "none" ? t.data.priority : "") + "</td><td>" + esc(dueText(t.data.due)) + "</td></tr>";
       }).join("");
     }).join("");
@@ -379,7 +549,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   function progress(t) {
     var all = kidsOf(t), n = all.length, c = {};
     all.forEach(function (k) { var s = stateOf(k); c[s] = (c[s] || 0) + 1; });
-    return { done: c.done || 0, n: n, meter: '<span class="meter" role="img" aria-label="' + (c.done || 0) + " of " + n + ' done">' + ["done", "in_review", "in_progress", "todo"].map(function (s) { return c[s] ? '<i style="width:' + (100 * c[s] / n) + "%;background:" + STATE_COLOR[s] + '"></i>' : ""; }).join("") + "</span>" };
+    return { done: c.done || 0, n: n, meter: '<span class="meter" role="img" aria-label="' + (c.done || 0) + " of " + n + ' done">' + ["done", "in_review", "in_progress", "todo"].map(function (s) { return c[s] ? '<i style="width:' + (100 * c[s] / n) + "%;background:var(--st-" + s + ')"></i>' : ""; }).join("") + "</span>" };
   }
   function stateName(t) { var s = stateOf(t); return (STATES.filter(function (x) { return x[0] === s; })[0] || [s, "Dropped"])[1]; }
   function firstLine(v) { return String(v || "").split("\n")[0]; }
@@ -391,19 +561,19 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     }).join("") + "</ul>";
   }
   function drawAbout() {
-    var t = view.epic && byKey(view.epic); if (!t) return "";
+    var t = oneEpic() && byKey(oneEpic()); if (!t) return "";
     var p = progress(t);
     return '<section class="about"><h2>' + esc(t.data.title) + '</h2> <button type="button" class="x" data-epic="" aria-label="Show every epic">×</button> <button type="button" class="btn" data-id="' + esc(t.id) + '">Open epic</button> <span class="n">' + esc(stateName(t)) + " · " + p.done + " of " + p.n + " done</span>" +
       (t.data.body ? "<p>" + esc(firstLine(t.data.body)) + "</p>" : "") + p.meter + "</section>";
   }
   function drawPick() {
     var list = epics(), el = $("pick");
-    if (view.epic && !index.kids[view.epic]) view.epic = "";
+    if (live && view.filter.epic.some(function (k) { return !index.kids[k]; })) { view.filter.epic = view.filter.epic.filter(function (k) { return index.kids[k]; }); keepView(); writeHash(); }
     if (view.mode === "epics" && !list.length) view.mode = "board";
     $("v-epics").hidden = !list.length; el.hidden = !list.length || view.mode === "epics";
-    var h = '<option value="">Every epic</option>' + list.map(function (t) { return '<option value="' + esc(keyOf(t)) + '">' + esc(t.data.title) + "</option>"; }).join("");
+    var many = view.filter.epic.length > 1, h = '<option value="">Every epic</option>' + (many ? '<option value=":many" disabled>' + view.filter.epic.length + " epics</option>" : "") + list.map(function (t) { return '<option value="' + esc(keyOf(t)) + '">' + esc(t.data.title) + "</option>"; }).join("");
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
-    el.value = view.epic;
+    el.value = many ? ":many" : oneEpic();
   }
   function drawSprint() {
     var list = sprints(), el = $("sprint"), now = sprintNow();
@@ -418,7 +588,11 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     $("v-board").setAttribute("aria-pressed", view.mode === "board");
     $("v-list").setAttribute("aria-pressed", view.mode === "list");
     $("v-epics").setAttribute("aria-pressed", view.mode === "epics");
-    drawTabs();
+    drawTabs(); drawFilters();
+    if (!$("note").classList.contains("bad")) {
+      var all = [], shownN = 0; STATES.forEach(function (s) { shownN += inState(s[0]).length; all = all.concat(inState(s[0], true)); });
+      note(filtered() ? "Showing " + shownN + " of " + all.length + " tasks" : "");
+    }
     $("main").innerHTML = view.mode === "epics" ? drawEpics() : drawAbout() + (view.mode === "board" ? drawBoard() : drawList());
     $("split").classList.toggle("open", !!(openId || drafting));
     document.querySelector(".wrap").classList.toggle("open", !!(openId || drafting));
@@ -436,7 +610,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     var labelBoxes = Object.keys(labels).map(function (id) { var l = labels[id];
       return '<label><input type="checkbox" data-label="' + esc(id) + '"' + (arr(d.labels).indexOf(id) >= 0 ? " checked" : "") + '><span class="dot" style="background:' + goodColor(l.data.color) + '"></span>' + esc(l.data.name) + "</label>"; }).join("") || '<span class="meta">No labels in this project.</span>';
     var blk = drafting ? [] : blocks(t), kids = drafting ? [] : sorted(kidsOf(t).slice()).sort(function (a, b) { return STATE_AT[stateOf(a)] - STATE_AT[stateOf(b)]; });
-    if (drafting && view.epic) d.parent = view.epic;
+    if (drafting && oneEpic()) d.parent = oneEpic();
     if (drafting && view.sprint) d.sprint = view.sprint === ":now" ? sprintNow() : view.sprint;
     var parents = epics(), up = byKey(String(d.parent || ""));
     if (up && parents.indexOf(up) < 0) parents.push(up);
@@ -511,8 +685,26 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     if (name === "title" && !change.title) { note("A task needs a title.", true); drawPanel(); return; }
     save(openId, change);
   }
-  function openTask(id) { drafting = false; openId = id; draw(); drawPanel(); }
-  function closePanel() { openId = null; drafting = false; draw(); drawPanel(); }
+  function openTask(id) { drafting = false; openId = id; writeHash(); draw(); drawPanel(); }
+  function closePanel() { openId = null; drafting = false; writeHash(); draw(); drawPanel(); }
+  // #task=KEY from a link: open it once the tasks are here, with its column in view.
+  function follow() {
+    if (!wantTask || !live) return;
+    reindex(); var k = wantTask, t = byKey(k); wantTask = "";
+    if (!t) { note("There's no task " + k + " on this board.", true); return; }
+    if (view.mode === "board" && !isEpic(t)) { view.tab = stateOf(t); if (stateOf(t) === "done") view.showDone = true; }
+    openTask(t.id);
+  }
+  // A Blocked by or Blocking link: go to the card it names, else open the task.
+  function goTo(key) {
+    var t = byKey(key); if (!t) return;
+    if (view.mode === "board" && !isEpic(t)) { view.tab = stateOf(t); if (stateOf(t) === "done") view.showDone = true; draw(); }
+    var el = document.querySelector('#main [data-key="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]');
+    if (!el) { openTask(t.id); return; }
+    el.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    (el.querySelector(".open") || el).focus({ preventScroll: true }); flash(t.id);
+  }
+  function hit(key, on) { document.querySelectorAll('#main [data-key="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]').forEach(function (el) { el.classList.toggle("ref-hit", on); }); }
 
   // --- Writing: a change shows at once, then goes out in order, one at a time per task, each with the
   //     revision it read. A conflict re-reads and lays the change on again once; a refusal puts the card back. ---
@@ -627,7 +819,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
       labels = {}; got[1].forEach(function (l) { labels[l.id] = l; });
       settings = got[2][0] || null;
       showProduct(); keepCache();
-      loaded = true; if (!quiet) note(""); draw(); drawPanel();
+      loaded = live = true; if (!quiet) note(""); draw(); drawPanel(); follow();
     }, function (r) {
       if (loaded && r && (r.status === 0 || r.status >= 500)) { note("Couldn't reach Spacesheep: showing the tasks as they were. Changes will try again.", true); return; }
       loaded = false; forgetCache();
@@ -636,7 +828,8 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     });
   }
 
-  // --- Command menu and keys. C, / and Escape belong to Spacesheep, so the board never takes them. ---
+  // --- Command menu and keys. C and / belong to Spacesheep, so the board never takes them; Escape only when
+  //     there's a filter to clear or a task to close. ---
   var actions = [
     { label: "New task", key: "N", edit: true, run: newTask },
     { label: "Board or list", key: "⌘B", run: toggleView },
@@ -655,7 +848,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   function newTask() { if (ro) return; openId = null; drafting = true; draw(); drawPanel(); }
   function setMode(m) { view.mode = m; keepView(); draw(); }
   function toggleView() { setMode(view.mode === "board" ? "list" : "board"); }
-  function pickEpic(k) { view.epic = k; if (view.mode === "epics") view.mode = "board"; keepView(); draw(); }
+  function pickEpic(k) { if (view.mode === "epics") view.mode = "board"; var f = cleanFilter(view.filter); f.epic = k ? [k] : []; setFilter(f); }
   function focusField(f) { var el = $("panel").querySelector('[data-f="' + f + '"]'); if (el) el.focus(); }
   function step(dir) {
     var order = [];
@@ -699,6 +892,13 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     if (meta && k === "b") { e.preventDefault(); toggleView(); return; }
     if (meta || e.altKey || $("cmd").open) return;
     var a = document.activeElement;
+    // Esc clears the filter, then closes the task (a field being typed in lets go first, so its change saves).
+    if (e.key === "Escape") {
+      if (a && $("panel").contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { a.blur(); e.preventDefault(); return; }
+      if (filtered()) { e.preventDefault(); setFilter({}); return; }
+      if (openId || drafting) { e.preventDefault(); closePanel(); return; }
+      return;
+    }
     if (a && (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.isContentEditable)) return;
     var hit = null;
     var want = (e.shiftKey ? "⇧" : "") + k.toUpperCase();
@@ -714,6 +914,30 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   $("sprint").onchange = function () { view.sprint = this.value; keepView(); draw(); };
   $("cmd-btn").onclick = openCmd;
   $("new-btn").onclick = newTask;
+  $("filters").addEventListener("click", function (e) {
+    var x = e.target.closest(".fx"); if (x) { toggleFilter(x.getAttribute("data-f"), x.getAttribute("data-v")); return; }
+    if (e.target.closest("#clear-f")) setFilter({});
+  });
+  // Details and links, on the board, the list, the epics and the panel alike.
+  var wrap = document.querySelector(".wrap");
+  wrap.addEventListener("click", function (e) {
+    var b = e.target.closest(".fb[data-f]"), l = e.target.closest(".lnk[data-ref]");
+    if (b) { e.stopPropagation(); var f = b.getAttribute("data-f"), v = b.getAttribute("data-v"); toggleFilter(f, f === "estimate" ? Number(v) : v); }
+    else if (l) { e.stopPropagation(); hit(l.getAttribute("data-ref"), false); goTo(l.getAttribute("data-ref")); }
+  }, true);
+  // One Tab stop per card or row (its title); ← and → move along its details.
+  wrap.addEventListener("keydown", function (e) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    var box = e.target.closest("[data-id]"); if (!box || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    var stops = [box.querySelector(".open") || box].concat([].slice.call(box.querySelectorAll(".fb,.lnk")));
+    if (stops.length < 2) return;
+    var i = stops.indexOf(e.target), n = (i + (e.key === "ArrowRight" ? 1 : -1) + stops.length) % stops.length;
+    e.preventDefault(); stops[n].focus();
+  });
+  ["mouseover", "mouseout", "focusin", "focusout"].forEach(function (k) {
+    wrap.addEventListener(k, function (e) { var l = e.target.closest && e.target.closest(".lnk[data-ref]"); if (l) hit(l.getAttribute("data-ref"), k === "mouseover" || k === "focusin"); });
+  });
+  window.addEventListener("hashchange", function () { readHash(); keepView(); draw(); follow(); });
   $("tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (!b) return; view.tab = b.getAttribute("data-tab"); keepView(); draw(); });
   $("main").addEventListener("click", function (e) {
     var f = e.target.closest("[data-fold]"); if (f) { view.showDone = f.getAttribute("data-fold") === "open"; keepView(); draw(); return; }
@@ -742,6 +966,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   $("main").addEventListener("dragend", function () { dragId = null; clearMarks(); });
 
   if (!framed) { $("main").innerHTML = '<div class="gate"><p>Open this board on Spacesheep to see its tasks.</p></div>'; return; }
+  // Links to a task or an epic wait for the live records: the cache may be older than either.
   if (fromCache()) { loaded = true; draw(); }
   load(true);
 })();
