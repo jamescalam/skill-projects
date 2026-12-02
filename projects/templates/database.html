@@ -10,28 +10,69 @@
 <meta name="spacesheep:records" content='{"tasks":{"mode":"shared","edit":"any"},"labels":{"mode":"shared","edit":"any"},"settings":{"mode":"shared","edit":"any"},"archive":{"mode":"shared","edit":"author"}}'>
 <style>
 :root{--ground:#fbfbfa;--ink:#1b1b1d;--surface:#fff;--accent:#4f46e5;--muted:#5f6068;--rule:#e6e6e3;--radius:6px;
-  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --st-backlog:#8a8f98;--st-todo:#5f6068;--st-in_progress:#b07d04;--st-in_review:#16a34a;--st-done:#3a3b42;--st-dropped:#8a8f98;
+  --urgent:#b91c1c;--blocked:#b45309;--epic-1:#0072B2;--epic-2:#009E73;--epic-3:#D55E00;--epic-4:#CC79A7;
+  --av-1:#9d174d;--av-2:#0e7490;--av-3:#b45309;--av-4:#7c3aed;--av-5:#15803d;--av-6:#be123c;
+  --ic-muted:#8a8f98;--ic-ink:#3a3b42;--ic-off:#c9cad0}
 *{box-sizing:border-box}
 body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 var(--font)}
 main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
 .product{font-size:14px;color:var(--muted);margin:0}
 h1{font-size:24px;line-height:1.25;font-weight:600;margin:4px 0 20px}
-h2{font-size:14px;font-weight:600;color:var(--muted);margin:24px 0 8px}
+h2{display:flex;align-items:baseline;gap:8px;font-size:14px;font-weight:600;color:var(--muted);margin:24px 0 8px}
+h2 .hint{margin-left:auto;font-weight:400;font-size:13px}
 .boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
 .boards a{display:block;background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius);padding:12px 14px;color:var(--ink);text-decoration:none;font-weight:600;min-height:44px}
 .boards a:hover,.boards a:focus-visible{border-color:var(--accent);outline:none}
-.boards a span{display:block;font-weight:400;font-size:13px;color:var(--muted)}
-.bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--rule)}
-.bar i{display:block;height:100%}
-.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
-.legend b{color:var(--ink);font-weight:600}
-.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
-ol.recent{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
-ol.recent li{display:flex;gap:12px;align-items:baseline;padding:8px 2px;border-bottom:1px solid var(--rule);font-size:15px}
-ol.recent .k{color:var(--muted);font-size:13px;min-width:56px}
-ol.recent .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-ol.recent .s{color:var(--muted);font-size:13px;white-space:nowrap}
 .empty{color:var(--muted);font-size:14px}
+.ic{flex:none;display:block}
+/* A count or detail: its icon, then its name on hover or focus. A link into the board when there is one. */
+.fb{position:relative;display:inline-flex;align-items:center;padding:1px 3px;margin:-1px -3px;border-radius:4px;font-size:13px;color:var(--muted);text-decoration:none;white-space:nowrap}
+.fb::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,24px);height:max(100%,24px);transform:translate(-50%,-50%)}
+a.fb:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+a.fb:active{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.fb b{margin-left:4px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.fb.warn,.fb.warn b{color:var(--blocked)}
+.w{display:inline-block;max-width:0;margin-left:0;opacity:0;overflow:hidden;white-space:nowrap;vertical-align:bottom;transition:max-width 200ms ease-out,margin-left 200ms ease-out,opacity 150ms ease-out}
+.fb:hover .w,.fb:focus-visible .w{max-width:22ch;margin-left:5px;opacity:1}
+/* Where things stand: one row of status counts, then the bar */
+.stand{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 10px;padding:4px;width:max-content;max-width:100%;border:1px solid var(--rule);border-radius:10px;background:var(--surface)}
+.stand .fb{height:36px;padding:0 9px;margin:0;border-radius:7px;font-size:14px}
+.stand .fb b{margin-left:6px}
+.stand .sep{width:1px;height:20px;background:var(--rule);margin:0 2px}
+.sum{display:flex;gap:2px;height:8px}
+.sum i{display:block;height:100%;border-radius:2px}
+.sum .s-backlog{opacity:.55}
+/* By epic */
+.eps{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.ep{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 2px 12px;border-bottom:1px solid var(--rule);border-radius:4px}
+.ep:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.ep .name{min-width:0;font-size:15px;font-weight:600;color:var(--ink);text-decoration:none}
+.ep .name:hover{text-decoration:underline;text-underline-offset:3px}
+.ep .of{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ep .sum{grid-column:2/-1;height:6px;margin-top:2px}
+.ep .cnts{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:2px}
+.ep:hover .cnts .w,.ep:focus-within .cnts .w{max-width:14ch;margin-left:5px;opacity:1}
+/* Last changed: one row per task */
+.rec{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.rec li{display:flex;align-items:center;gap:10px;padding:0 4px;min-height:40px;border-bottom:1px solid var(--rule);font-size:15px;border-radius:4px}
+.rec li:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.rec .k{color:var(--muted);font-size:13px;min-width:56px;font-variant-numeric:tabular-nums}
+.rec .t{flex:1;min-width:0;padding:8px 0;line-height:1.4;color:var(--ink);text-decoration:none}
+.rec a.t:hover{text-decoration:underline;text-underline-offset:3px}
+.rec .meta{display:flex;align-items:center;gap:10px;flex:none}
+.rec li:hover .w,.rec li:focus-within .w{max-width:18ch;margin-left:5px;opacity:1}
+.av{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--av);color:var(--surface);font-size:12px;font-weight:600;line-height:1}
+/* One Tab stop per row: the row shows the ring, ←/→ move inside it */
+:is(.rec li,.ep,.stand):has(:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
+:is(.rec,.ep,.stand) :focus-visible{outline:none}
+@media (max-width:560px){
+  .rec li{flex-wrap:wrap;gap:0 10px;padding:4px}
+  .rec .t{flex-basis:calc(100% - 106px);padding:6px 0}
+  .rec .meta{width:100%;padding:0 0 6px 90px}
+}
+@media (prefers-reduced-motion:reduce){.w{transition:none}}
 </style>
 </head>
 <body>
@@ -40,43 +81,150 @@ ol.recent .s{color:var(--muted);font-size:13px;white-space:nowrap}
   <h1>{{NAME}}</h1>
   <h2>Boards</h2>
   <nav class="boards" id="boards" aria-label="Boards"><p class="empty">Loading…</p></nav>
-  <h2>Where things stand</h2>
+  <h2>Where things stand <span class="hint" id="total"></span></h2>
   <div id="sum"><p class="empty">Loading…</p></div>
+  <div id="epics-part" hidden><h2>By epic</h2><ul class="eps" id="epics" aria-label="Epics"></ul></div>
   <h2>Last changed</h2>
   <div id="recent"></div>
 </main>
 <script>
 (function () {
   "use strict";
-  var STATES = [["backlog", "Backlog", "#c8c8c4"], ["todo", "Todo", "#8b8d98"], ["in_progress", "In progress", "#4f46e5"], ["in_review", "In review", "#b45309"], ["done", "Done", "#15803d"]];
+  var STATES = [["backlog", "Backlog"], ["todo", "Todo"], ["in_progress", "In progress"], ["in_review", "In review"], ["done", "Done"]];
+  var NAME = { dropped: "Dropped" }; STATES.forEach(function (s) { NAME[s[0]] = s[1]; });
+  // The board's epic order: what's moving first, then what's next, then what's done; then priority, then key number.
+  var STATE_AT = { in_progress: 0, in_review: 1, todo: 2, backlog: 3, done: 4, dropped: 5 };
+  var PRIORITIES = ["urgent", "high", "medium", "low", "none"];
+  // The board's icons: same keys and drawings as board.html's ICONS.
+  var ICONS = {
+    "st-backlog": '<circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--st-backlog)" stroke-width="1.6" stroke-dasharray="2.2 1.9"/>',
+    "st-todo": '<circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--st-todo)" stroke-width="1.8"/>',
+    "st-in_progress": '<circle cx="8" cy="8" r="7" fill="var(--st-in_progress)" opacity=".25"/><path d="M8 1a7 7 0 0 1 0 14z" fill="var(--st-in_progress)"/>',
+    "st-in_review": '<circle cx="8" cy="8" r="7" fill="var(--st-in_review)" opacity=".25"/><path d="M8 1a7 7 0 1 1-7 7h7z" fill="var(--st-in_review)"/>',
+    "st-done": '<circle cx="8" cy="8" r="7" fill="var(--st-done)"/><path d="M4.8 8.2l2.1 2.1 4.3-4.5" fill="none" stroke="var(--surface)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    "st-dropped": '<circle cx="8" cy="8" r="7" fill="var(--st-dropped)"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="var(--surface)" stroke-width="1.7" stroke-linecap="round"/>',
+    "pr-urgent": '<rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="var(--urgent)"/><path d="M8 4.5v4.5" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.6" r="1.1" fill="var(--surface)"/>',
+    "pr-high": '<rect x="2" y="9" width="3" height="5" rx="1" fill="var(--ic-ink)"/><rect x="6.5" y="5.5" width="3" height="8.5" rx="1" fill="var(--ic-ink)"/><rect x="11" y="2" width="3" height="12" rx="1" fill="var(--ic-ink)"/>',
+    "pr-medium": '<rect x="2" y="9" width="3" height="5" rx="1" fill="var(--ic-ink)"/><rect x="6.5" y="5.5" width="3" height="8.5" rx="1" fill="var(--ic-ink)"/><rect x="11" y="2" width="3" height="12" rx="1" fill="var(--ic-off)"/>',
+    "pr-low": '<rect x="2" y="9" width="3" height="5" rx="1" fill="var(--ic-ink)"/><rect x="6.5" y="5.5" width="3" height="8.5" rx="1" fill="var(--ic-off)"/><rect x="11" y="2" width="3" height="12" rx="1" fill="var(--ic-off)"/>',
+    "pr-none": '<rect x="2.5" y="7.25" width="2.5" height="1.5" rx=".75" fill="var(--ic-muted)"/><rect x="6.75" y="7.25" width="2.5" height="1.5" rx=".75" fill="var(--ic-muted)"/><rect x="11" y="7.25" width="2.5" height="1.5" rx=".75" fill="var(--ic-muted)"/>',
+    due: '<rect x="1.5" y="2.5" width="13" height="12" rx="2.5" fill="var(--ic-muted)"/><path d="M1.5 6.5h13" stroke="var(--surface)" stroke-width="1.4"/><path d="M5 1v3M11 1v3" stroke="var(--ic-muted)" stroke-width="1.6" stroke-linecap="round"/>',
+    estimate: '<path d="M8 1.2l6.2 3.5v6.6L8 14.8 1.8 11.3V4.7z" fill="var(--ic-muted)"/><path d="M8 8v6.4M8 8l5.9-3.3M8 8L2.1 4.7" stroke="var(--surface)" stroke-width="1.2" opacity=".85"/>',
+    epic: '<path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z" fill="var(--ep, var(--ic-muted))"/>',
+    blocked: '<circle cx="8" cy="8" r="7" fill="var(--blocked)"/><path d="M4.8 11.2l6.4-6.4" stroke="var(--surface)" stroke-width="1.7" stroke-linecap="round"/>',
+    person: '<circle cx="8" cy="5.2" r="3.2" fill="var(--ic-muted)"/><path d="M2 14.5a6 6 0 0 1 12 0z" fill="var(--ic-muted)"/>'
+  };
+  function icon(key, size) { size = size || 14; return '<svg class="ic" width="' + size + '" height="' + size + '" viewBox="0 0 16 16" aria-hidden="true">' + (ICONS[key] || "") + "</svg>"; }
+  // Avatar colour: the same hash as the board's, → var(--av-N).
+  function avatarIndex(h) {
+    h = String(h || "").trim().toLowerCase().replace(/^@/, "");
+    for (var i = 0, n = 0; i < h.length; i++) n = (n * 31 + h.charCodeAt(i)) >>> 0;
+    return n % 6 + 1;
+  }
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function arr(v) { return Array.isArray(v) ? v : []; }
+  function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function get(c, cursor, had) { return fetch("api/records/" + c + "?limit=500" + (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""), { credentials: "include" }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }).then(function (j) { var all = (had || []).concat(j.records || []); return j.next_cursor ? get(c, j.next_cursor, all) : { records: all }; }); }
+  function okUrl(u) { return /^https:\/\//.test(String(u || "")) || /^http:\/\/localhost/.test(String(u || "")); }
+
+  // Links into the first board: #f=field:value|… (values encoded), #s=status, #task=KEY. No board, no links.
+  var board = "";
+  function to(hash) { return board ? board.replace(/#.*$/, "") + "#" + hash : ""; }
+  function f(field, value) { return "f=" + field + ":" + encodeURIComponent(value); }
+  // One count or detail: an <a> into the board, or a plain <span> when there's nowhere to go.
+  function fb(o) {
+    var href = o.href ? to(o.href) : "", tag = href ? "a" : "span";
+    return "<" + tag + ' class="fb' + (o.cls ? " " + o.cls : "") + '"' + (href ? ' href="' + esc(href) + '" tabindex="-1"' : "") + ' title="' + esc(o.title) + '" aria-label="' + esc(o.label || o.title) + '">' +
+      o.icon + (o.n != null ? "<b>" + o.n + "</b>" : "") + '<span class="w" aria-hidden="true">' + esc(o.w) + "</span></" + tag + ">";
+  }
+
   function drawBoards(set) {
-    var b = set && Array.isArray(set.boards) ? set.boards : [];
-    $("boards").innerHTML = b.length ? b.map(function (x) { return /^https:\/\//.test(String(x.url)) || /^http:\/\/localhost/.test(String(x.url)) ? '<a href="' + esc(x.url) + '">' + esc(x.name) + "</a>" : ""; }).join("") : '<p class="empty">No boards yet.</p>';
+    var b = set && Array.isArray(set.boards) ? set.boards.filter(function (x) { return x && okUrl(x.url); }) : [];
+    board = b.length ? String(b[0].url) : "";
+    $("boards").innerHTML = b.length ? b.map(function (x) { return '<a href="' + esc(x.url) + '">' + esc(x.name) + "</a>"; }).join("") : '<p class="empty">No boards yet.</p>';
   }
-  function draw(tasks, archived) {
-    var parents = {}, live = (tasks.forEach(function (t) { if (t.data.parent) parents[t.data.parent] = 1; }), tasks.filter(function (t) { return t.data.state !== "dropped" && !parents[t.data.key]; })), n = live.length;
-    var count = {}; live.forEach(function (t) { var s = t.data.state || "backlog"; count[s] = (count[s] || 0) + 1; });
-    $("sum").innerHTML = n ? '<div class="bar" role="img" aria-label="' + STATES.map(function (s) { return (count[s[0]] || 0) + " " + s[1]; }).join(", ") + '">' +
-      STATES.map(function (s) { return count[s[0]] ? '<i style="width:' + (100 * count[s[0]] / n) + "%;background:" + s[2] + '"></i>' : ""; }).join("") + "</div>" +
-      '<ul class="legend">' + STATES.map(function (s) { return '<li><i style="background:' + s[2] + '"></i>' + esc(s[1]) + " <b>" + (count[s[0]] || 0) + "</b></li>"; }).join("") + (archived ? "<li>Archived <b>" + archived + "</b></li>" : "") + "</ul>"
+
+  function draw(list, archived) {
+    var key = {}, kids = {};
+    var stateOf = function (t) { var s = t.data.state; return NAME[s] ? s : "backlog"; };
+    var keyOf = function (t) { return String(t.data.key || ""); };
+    list.forEach(function (t) { var k = keyOf(t); if (k) key[k] = t; });
+    list.forEach(function (t) { var p = String(t.data.parent || ""); if (p && p !== keyOf(t) && key[p] && stateOf(t) !== "dropped") (kids[p] = kids[p] || []).push(t); });
+    var isEpic = function (t) { return !!kids[keyOf(t)]; };
+    var epicOf = function (t) { var p = key[String(t.data.parent || "")]; return p && p !== t ? p : null; };
+    var under = function (t, k) { for (var p = epicOf(t), n = 0; p && n < 20; p = epicOf(p), n++) if (keyOf(p) === k) return true; return false; };
+    var prio = function (t) { var i = PRIORITIES.indexOf(t.data.priority || "none"); return i < 0 ? 4 : i; };
+    var rank = function (x, y) { var rx = String(x.data.rank || ""), ry = String(y.data.rank || ""); if (rx && ry && rx !== ry) return rx < ry ? -1 : 1; if (!rx !== !ry) return rx ? -1 : 1; return String(x.created_at || "") < String(y.created_at || "") ? -1 : 1; };
+    var openBlockers = function (t) { return arr(t.data.blocked_by).filter(function (k) { var b = key[k]; return !b || (stateOf(b) !== "done" && stateOf(b) !== "dropped"); }); };
+    var live = list.filter(function (t) { return stateOf(t) !== "dropped" && !isEpic(t); }), n = live.length;
+    var count = function (ts) { var c = {}; ts.forEach(function (t) { var s = stateOf(t); c[s] = (c[s] || 0) + 1; }); return c; };
+    var bar = function (c, of) { return STATES.map(function (s) { return c[s[0]] ? '<i class="s-' + s[0] + '" style="width:' + (100 * c[s[0]] / of).toFixed(1) + "%;background:var(--st-" + s[0] + ')"></i>' : ""; }).join(""); };
+    var said = function (c) { return STATES.map(function (s) { return (c[s[0]] || 0) + " " + s[1]; }).join(", "); };
+
+    // Where things stand: a count per status opens the board at that status; blocked in amber.
+    var c = count(live), blocked = live.filter(function (t) { return stateOf(t) !== "done" && openBlockers(t).length; });
+    $("total").textContent = n ? n + (n === 1 ? " task" : " tasks") + (archived ? " · " + archived + " archived" : "") : "";
+    $("sum").innerHTML = n ? '<div class="stand" role="toolbar" aria-label="Tasks by status: open the board at one">' +
+      STATES.map(function (s) { var k = c[s[0]] || 0; return fb({ href: "s=" + s[0], icon: icon("st-" + s[0]), n: k, w: s[1], title: s[1] + ": " + k + " · open the board at it" }); }).join("") +
+      (blocked.length ? '<span class="sep" aria-hidden="true"></span>' + fb({ cls: "warn", href: blocked.length === 1 ? "task=" + encodeURIComponent(keyOf(blocked[0])) : f("blocked", "yes"), icon: icon("blocked"), n: blocked.length, w: "Blocked",
+        title: "Blocked: " + blocked.length + " · open the board at " + (blocked.length === 1 ? keyOf(blocked[0]) : "them") }) : "") +
+      '</div><div class="sum" role="img" aria-label="' + esc(said(c)) + '">' + bar(c, n) + "</div>"
       : '<p class="empty">No tasks yet. Open a board and press N.</p>';
-    var label = {}; STATES.forEach(function (s) { label[s[0]] = s[1]; });
-    var recent = tasks.slice().sort(function (a, b) { return String(b.updated_at || "") < String(a.updated_at || "") ? -1 : 1; }).slice(0, 8);
-    $("recent").innerHTML = recent.length ? '<ol class="recent">' + recent.map(function (t) {
-      return '<li><span class="k">' + esc(t.data.key || "") + '</span><span class="t">' + esc(t.data.title || "Untitled") + '</span><span class="s">' + esc(label[t.data.state] || "Dropped") + "</span></li>";
+
+    // By epic, in the board's order; an epic's colour is its place in that order.
+    var eps = Object.keys(kids).map(function (k) { return key[k]; }).sort(rank).sort(function (a, b) { return STATE_AT[stateOf(a)] - STATE_AT[stateOf(b)] || prio(a) - prio(b) || num(keyOf(a).split("-")[1]) - num(keyOf(b).split("-")[1]); });
+    var colour = {}; eps.forEach(function (e, i) { colour[keyOf(e)] = i % 4 + 1; });
+    var diamond = function (k, size) { return '<span style="--ep:var(--epic-' + colour[k] + ')">' + icon("epic", size) + "</span>"; };
+    $("epics-part").hidden = !eps.length;
+    $("epics").innerHTML = eps.map(function (e) {
+      var k = keyOf(e), title = e.data.title || k, mine = live.filter(function (t) { return under(t, k); }), ec = count(mine), all = mine.length;
+      return '<li class="ep" data-row>' + diamond(k, 16) +
+        (board ? '<a class="name" tabindex="-1" href="' + esc(to(f("epic", k))) + '" title="' + esc(title) + ' · open the board filtered to it">' + esc(title) + "</a>" : '<span class="name">' + esc(title) + "</span>") +
+        '<span class="of">' + (ec.done || 0) + " of " + all + " done</span>" +
+        '<span class="sum" role="img" aria-label="' + esc(said(ec)) + '">' + (all ? bar(ec, all) : "") + "</span>" +
+        '<span class="cnts">' + STATES.filter(function (s) { return ec[s[0]]; }).map(function (s) {
+          return fb({ href: f("epic", k) + "&s=" + s[0], icon: icon("st-" + s[0]), n: ec[s[0]], w: s[1], title: title + ", " + s[1] + ": " + ec[s[0]] + " · open the board at it" });
+        }).join("") + "</span></li>";
+    }).join("");
+
+    // Last changed: a task opens on the board; its details are icons that name themselves.
+    var recent = list.slice().sort(function (a, b) { return String(b.updated_at || "") < String(a.updated_at || "") ? -1 : 1; }).slice(0, 8);
+    $("recent").innerHTML = recent.length ? '<ol class="rec">' + recent.map(function (t) {
+      var k = keyOf(t), s = stateOf(t), ep = epicOf(t), who = arr(t.data.assignees)[0], by = openBlockers(t)[0];
+      var name = who ? String(who).trim() : "", plain = name.replace(/^@/, "");
+      return "<li data-row>" + fb({ href: s === "dropped" ? "" : "s=" + s, icon: icon("st-" + s), w: NAME[s], title: "Status: " + NAME[s] + (s === "dropped" ? "" : " · open the board at it") }) +
+        '<span class="k">' + esc(k) + "</span>" +
+        (board && k ? '<a class="t" tabindex="-1" href="' + esc(to("task=" + encodeURIComponent(k))) + '" title="Open ' + esc(k) + ' on the board">' + esc(t.data.title || "Untitled") + "</a>" : '<span class="t">' + esc(t.data.title || "Untitled") + "</span>") +
+        '<span class="meta">' +
+        (by && s !== "done" && s !== "dropped" ? fb({ cls: "warn", href: key[by] ? "task=" + encodeURIComponent(by) : "", icon: icon("blocked", 13), w: "Blocked by " + by, title: "Blocked by " + by + (key[by] ? " · go to it" : "") }) : "") +
+        (ep ? fb({ href: f("epic", keyOf(ep)), icon: diamond(keyOf(ep), 13), w: ep.data.title || keyOf(ep), title: "Epic: " + (ep.data.title || keyOf(ep)) + " · open the board filtered to it" }) : "") +
+        (name ? fb({ href: f("assignee", name), icon: '<span class="av" style="--av:var(--av-' + avatarIndex(name) + ')">' + esc(plain.charAt(0).toUpperCase()) + "</span>", w: name, title: "Assignee: " + name + " · open the board filtered to them" }) : "") +
+        "</span></li>";
     }).join("") + "</ol>" : "";
+    tabStops();
   }
+
+  // One Tab stop per row (the title, else its first link), ←/→ along the row, Return opens.
+  function tabStops() {
+    document.querySelectorAll("[data-row], .stand").forEach(function (r) { var first = r.querySelector("a.t, a.name") || r.querySelector("a.fb"); if (first) first.tabIndex = 0; });
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    var a = document.activeElement, row = a && a.closest && a.closest("[data-row], .stand"); if (!row) return;
+    var stops = Array.prototype.slice.call(row.querySelectorAll("a.fb, a.t, a.name")), i = stops.indexOf(a); if (i < 0) return;
+    var next = stops[(i + (e.key === "ArrowRight" ? 1 : -1) + stops.length) % stops.length];
+    e.preventDefault(); stops.forEach(function (s) { s.tabIndex = -1; }); next.tabIndex = 0; next.focus();
+  });
+
   var busy = false, again = false;
   function load() {
     if (busy) { again = true; return; }
     busy = true;
     Promise.all([get("tasks"), get("settings").catch(function () { return { records: [] }; }), get("archive").catch(function () { return { records: [] }; })]).then(function (got) {
-      draw(got[0].records || [], (got[2].records || []).length); drawBoards(((got[1].records || [])[0] || {}).data);
+      drawBoards(((got[1].records || [])[0] || {}).data); draw(got[0].records || [], (got[2].records || []).length);
     }, function () {
-      if (!$("sum").querySelector(".bar")) $("sum").innerHTML = '<p class="empty">The tasks didn\u2019t load. Reload to try again.</p>';
+      if (!$("sum").querySelector(".sum")) $("sum").innerHTML = '<p class="empty">The tasks didn’t load. Reload to try again.</p>';
     }).then(function () { busy = false; if (again) { again = false; load(); } });
   }
   document.addEventListener("ss:records", function () { load(); });

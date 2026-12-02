@@ -10,6 +10,8 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 ### Changed
 
 - Agents set `blocked_by` whenever a task waits on another, so the board shows where work is stuck.
+- The project home shows counts by status and by epic, and every count, epic and task opens the board at it.
+- New labels without a colour take colour-blind-safe Okabe–Ito colours; stored labels keep theirs.
 
 ## [1.2.0] - 2026-11-27
 
