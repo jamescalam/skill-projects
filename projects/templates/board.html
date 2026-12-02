@@ -718,8 +718,8 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     $("v-epics").setAttribute("aria-pressed", view.mode === "epics");
     drawTabs(); drawFilters();
     if (!$("note").classList.contains("bad")) {
-      var all = [], shownN = 0; STATES.forEach(function (s) { shownN += inState(s[0]).length; all = all.concat(inState(s[0], true)); });
-      note(filtered() ? "Showing " + shownN + " of " + all.length + " tasks" : "");
+      var all = [], shownN = 0, st = view.mode === "epics" && view.st; STATES.forEach(function (s) { shownN += (st ? inState(s[0]).filter(stMatch) : inState(s[0])).length; all = all.concat(inState(s[0], true)); });
+      note(filtered() || st ? "Showing " + shownN + " of " + all.length + " tasks" : "");
     }
     $("main").innerHTML = view.mode === "epics" ? drawEpics() : drawAbout() + (view.mode === "board" ? drawBoard() : drawList());
     $("split").classList.toggle("open", !!(openId || drafting));
