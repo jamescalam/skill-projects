@@ -7,7 +7,13 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+### Added
+
+- Boards filter by epic, assignee, label, priority and estimate, kept in the address (`#f=`, `#task=`, `#s=`) so a link opens them just so.
+
 ### Changed
+
+- Solid icons and colour tokens for states, priorities and people; the task panel lies over the board instead of squashing it.
 
 - Agents set `blocked_by` whenever a task waits on another, so the board shows where work is stuck.
 
