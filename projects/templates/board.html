@@ -307,7 +307,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   // --- State ---
   var tasks = {}, labels = {}, settings = null;
   var view = { mode: "board", tab: "todo", showDone: false, sprint: "", filter: cleanFilter() };
-  try { var saved = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}"); if (saved && typeof saved === "object") { if (saved.mode === "list" || saved.mode === "epics") view.mode = saved.mode; view.filter = cleanFilter(saved.filter || { epic: saved.epic ? [saved.epic] : [] }); view.sprint = String(saved.sprint || ""); if (saved.tab) view.tab = String(saved.tab); view.showDone = !!saved.showDone; view.ro = !!saved.ro; view.hash = String(saved.hash || ""); } } catch (e) {}
+  try { var saved = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}"); if (saved && typeof saved === "object") { if (saved.mode === "list" || saved.mode === "epics") view.mode = saved.mode; view.filter = cleanFilter(saved.filter || { epic: saved.epic ? [saved.epic] : [] }); view.sprint = String(saved.sprint || ""); if (saved.tab) view.tab = String(saved.tab); view.showDone = !!saved.showDone; view.ro = !!saved.ro; } } catch (e) {}
   function keepView() { try { localStorage.setItem(VIEW_KEY, JSON.stringify(view)); } catch (e) {} }
   // The filter, the open task and a status live in the address too, so a link opens the board just so:
   // #f=epic:PROJ-1,PROJ-2|assignee:%40loupe&s=in_review&task=PROJ-28 (values encodeURIComponent). A hash on load wins.
@@ -316,10 +316,9 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     var got = {};
     String(location.hash || "").replace(/^#/, "").split("&").forEach(function (p) { var i = p.indexOf("="); if (i > 0) got[p.slice(0, i)] = p.slice(i + 1); });
     var dec = function (v) { try { return decodeURIComponent(v); } catch (e) { return v; } };
-    // A link is the whole view: its filter (none if it names none) and every sprint, so the board shows just
-    // what the link counted. The saved view comes back only when there's no hash; a link's view is saved in its place.
-    // (A hash the board wrote itself, met again on a reload, isn't a link: the saved view already is it.)
-    var link = ("f" in got || !!got.s || !!got.task) && location.hash !== view.hash;
+    // A hash is the whole view, reload included: its filter (none if it names none) and every sprint, so the board
+    // shows just what a link counted. The saved view comes back only when there's no hash; a hash's view is saved in its place.
+    var link = "f" in got || !!got.s || !!got.task;
     if (link) {
       var f = {};
       String(got.f || "").split("|").forEach(function (g) { var i = g.indexOf(":"); if (i > 0) f[g.slice(0, i)] = g.slice(i + 1).split(",").filter(Boolean).map(dec); });
@@ -337,7 +336,6 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     if (t) parts.push("task=" + encodeURIComponent(t));
     var h = parts.length ? "#" + parts.join("&") : "";
     if (h !== location.hash) try { history.replaceState(null, "", h || location.pathname + location.search); } catch (e) {}
-    if (view.hash !== h) { view.hash = h; keepView(); }
   }
   readHash();
   // The last tasks this reader saw, so a board they open again draws at once and then catches up.
