@@ -36,7 +36,8 @@ const { spawn, execSync } = require("child_process");
 const TEMPLATES = path.join(__dirname, "..", "templates");
 const STATES = ["backlog", "todo", "in_progress", "in_review", "done", "dropped"];
 const PRIORITIES = ["urgent", "high", "medium", "low", "none"];
-const PALETTE = ["#4f46e5", "#0e7490", "#15803d", "#b45309", "#b91c1c", "#9333ea", "#6b7280"];
+// A label given without a colour takes the next of these: Okabe–Ito, told apart with any colour vision.
+const PALETTE = ["#0072B2", "#009E73", "#D55E00", "#CC79A7"];
 const t0 = Date.now();
 const ms = () => Date.now() - t0;
 const log = (line) => process.stderr.write(`[${(ms() / 1000).toFixed(2)}s] ${line}\n`);

@@ -53,11 +53,12 @@ Who made a task, and when it was made and last changed, come from the record its
 ## A label
 
 ```json
-{ "name": "Design", "color": "#4f46e5" }
+{ "name": "Design", "color": "#0072B2" }
 ```
 
-`color` is `#rrggbb`. Offer these first: `#6b7280` grey, `#4f46e5` indigo, `#0e7490` teal, `#15803d` green,
-`#b45309` amber, `#b91c1c` red, `#9333ea` purple.
+`color` is `#rrggbb`. A new project's labels take these, in order, when none is given: `#0072B2` blue, `#009E73`
+green, `#D55E00` vermilion, `#CC79A7` pink (Okabe–Ito: people with any colour vision tell them apart). Offer them first.
+Labels already stored keep their colours.
 
 ## The settings record
 
