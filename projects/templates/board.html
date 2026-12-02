@@ -537,6 +537,8 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     });
   }
   function inState(s, all) { return sorted(Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(function (t) { return stateOf(t) === s && !isEpic(t) && inSprint(t) && (all || passes(t)); })); }
+  // The whole status column, whatever the filter or sprint shows: an append ranks after all of it.
+  function columnOf(s) { return sorted(Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(function (t) { return stateOf(t) === s && !isEpic(t); })); }
   function person(h) { return String(h || "").trim().toLowerCase().replace(/^@/, ""); }
   function valuesOf(t, f) {
     if (f === "epic") { var out = []; for (var p = epicOf(t), n = 0; p && n < 20; p = epicOf(p), n++) out.push(keyOf(p)); return out; }
@@ -1090,7 +1092,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     keepDraft(); closeMenu(false);
     Object.keys(draft).forEach(function (f) { var v = draft[f]; if (v !== "" && v != null && !(Array.isArray(v) && !v.length)) data[f] = v; });
     if (!data.title) { note("A task needs a title.", true); return; }
-    var col = inState(data.state || "todo", true), last = col.length ? col[col.length - 1].data.rank : "";
+    var col = columnOf(data.state || "todo"), last = col.length ? col[col.length - 1].data.rank : "";
     data.rank = between(last || "", null);
     var tmp = "new-" + (++made), now = new Date().toISOString();
     tasks[tmp] = { id: tmp, data: Object.assign({ key: "" }, data), revision: 0, author: null, created: now, updated: now, pending: true };
@@ -1113,8 +1115,8 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   }
   function move(id, state, beforeId) {
     var t = tasks[id]; if (!t) return;
-    // Appending (a menu pick, a drop at the end) goes after the whole column, cards a filter hides included.
-    var col = inState(state, !beforeId).filter(function (x) { return x.id !== id; });
+    // Appending (a menu pick, a drop at the end) goes after the whole column, cards a filter or sprint hides included.
+    var col = (beforeId ? inState(state) : columnOf(state)).filter(function (x) { return x.id !== id; });
     var at = beforeId ? col.findIndex(function (x) { return x.id === beforeId; }) : col.length;
     if (at < 0) at = col.length;
     var prev = at > 0 ? col[at - 1].data.rank : "", next = at < col.length ? col[at].data.rank : null;
