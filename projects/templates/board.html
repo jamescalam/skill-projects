@@ -259,7 +259,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   /* The panel lies over the page from the right, never squashing it: one grid cell, the panel at its end. */
   .split>#main,.split>.panel{grid-area:1/1}
   .col h2{display:flex}
-  .panel{justify-self:end;align-self:start;width:min(480px,40%);z-index:2;border-top:0;border-left:1px solid var(--rule);max-height:100vh;overflow:auto;position:sticky;top:0;
+  .panel{justify-self:end;align-self:stretch;width:min(480px,40%);z-index:2;border-top:0;border-left:1px solid var(--rule);max-height:100vh;overflow:auto;position:sticky;top:0;
     box-shadow:-12px 0 32px rgba(17,17,26,.12);clip-path:inset(0 0 0 -48px);animation:over .16s ease-out}
   @keyframes over{from{transform:translateX(24px)}to{transform:none}}
 }
@@ -768,7 +768,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   function bare(h) { return who(h).replace(/^@/, ""); }
   function prioName(p) { return (PRIORITIES.filter(function (x) { return x[0] === p; })[0] || [p, "No priority"])[1]; }
   function labelDot(id, size) { return '<span class="dot' + (size ? " big" : "") + '" style="background:' + goodColor(labels[id].data.color) + '"></span>'; }
-  function epicIcon(e, size) { return e ? '<span style="--ep:' + epicColor(e) + '">' + icon("epic", size) + "</span>" : '<span class="off">' + icon("epic", size) + "</span>"; }
+  function panelEpicIcon(e, size) { return e ? '<span style="--ep:' + epicColor(e) + '">' + icon("epic", size) + "</span>" : '<span class="off">' + icon("epic", size) + "</span>"; }
   function off(html) { return '<span class="off">' + html + "</span>"; }
   // A strip button: its icon (and number), then its name, which slides out on hover, focus and while its menu is open.
   function sbtn(f, key, inner, said, word) {
@@ -805,7 +805,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
       stripHtml(t) +
       '<textarea class="body" data-f="body" maxlength="10000" placeholder="What done means, and anything else worth knowing" aria-label="Description">' + esc(d.body || "") + "</textarea>" +
       '<details class="more"' + (moreOpen ? " open" : "") + '><summary>Epic, sprint, blocked by, reviewers</summary><dl class="props">' +
-      field("Epic", mbtn("parent", epicIcon(up, 16), up ? up.data.title || keyOf(up) : "None", !up)) +
+      field("Epic", mbtn("parent", panelEpicIcon(up, 16), up ? up.data.title || keyOf(up) : "None", !up)) +
       field("Sprint", '<input data-f="sprint" list="sprints" maxlength="80" placeholder="None" value="' + esc(d.sprint || "") + '"><datalist id="sprints">' + sprints().map(function (x) { return '<option value="' + esc(x.name) + '">'; }).join("") + "</datalist>") +
       field("Blocked by", '<input data-f="blocked_by" placeholder="' + esc(((settings && settings.data.key) || "TASK") + "-3, " + ((settings && settings.data.key) || "TASK") + "-7") + '" value="' + esc(arr(d.blocked_by).join(", ")) + '">') +
       (blk.length ? field("Blocks", esc(blk.map(keyOf).join(", "))) : "") +
@@ -859,13 +859,16 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   }
   function day(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   // A typed date: 2026-12-20, or "Dec 20" / "20 Dec" (this year, or next once it's past).
+  // Only real calendar days: the browser rolls "Feb 31" over to March, so the day typed must be the day parsed.
+  function realDay(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s), d = m && new Date(+m[1], m[2] - 1, +m[3]); return !!d && d.getMonth() === m[2] - 1 && d.getDate() === +m[3]; }
   function typedDay(q) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(q)) return isNaN(new Date(q + "T12:00:00")) ? "" : q;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(q)) return realDay(q) ? q : "";
     if (!/[a-z]/i.test(q) || !/\d/.test(q)) return "";
-    var y = new Date().getFullYear(), d = new Date(q + " " + y + " 12:00");
-    if (isNaN(d)) return "";
-    var s = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
-    return s < day(0) ? (y + 1) + s.slice(4) : s;
+    var n = q.match(/\d+/g), y = new Date().getFullYear();
+    if (n.length !== 1) return "";
+    function on(y) { var d = new Date(q + " " + y + " 12:00"); return isNaN(d) || d.getDate() !== +n[0] ? "" : y + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+    var s = on(y);
+    return s && s >= day(0) ? s : on(y + 1);
   }
   function menuItems() {
     var f = menu.f, t = menu.id ? tasks[menu.id] : { data: draft }; if (!t) return [];
@@ -887,7 +890,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
       if (/^\d+(\.\d+)?$/.test(q) && Number(q) > 0 && [1, 2, 3, 5, 8].indexOf(Number(q)) < 0) extra = { v: Number(q), ic: icon("estimate", 16), t: Number(q) + " points", on: Number(d.estimate) === Number(q) };
     } else if (f === "parent") {
       var ps = epics(), up = byKey(String(d.parent || "")); if (up && ps.indexOf(up) < 0) ps.push(up);
-      out = [{ v: "", ic: epicIcon(null, 16), t: "No epic", on: !d.parent }].concat(ps.filter(function (e) { return e !== t && !(t.id && under(e, keyOf(t))); }).map(function (e) { return { v: keyOf(e), ic: epicIcon(e, 16), t: e.data.title || keyOf(e), on: d.parent === keyOf(e) }; }));
+      out = [{ v: "", ic: panelEpicIcon(null, 16), t: "No epic", on: !d.parent }].concat(ps.filter(function (e) { return e !== t && !(t.id && under(e, keyOf(t))); }).map(function (e) { return { v: keyOf(e), ic: panelEpicIcon(e, 16), t: e.data.title || keyOf(e), on: d.parent === keyOf(e) }; }));
     }
     out = out.filter(function (x) { return !lq || x.t.toLowerCase().indexOf(lq) >= 0; });
     if (extra) (f === "due" || f === "estimate" ? out.unshift(extra) : out.push(extra));
@@ -1087,7 +1090,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     keepDraft(); closeMenu(false);
     Object.keys(draft).forEach(function (f) { var v = draft[f]; if (v !== "" && v != null && !(Array.isArray(v) && !v.length)) data[f] = v; });
     if (!data.title) { note("A task needs a title.", true); return; }
-    var col = inState(data.state || "todo"), last = col.length ? col[col.length - 1].data.rank : "";
+    var col = inState(data.state || "todo", true), last = col.length ? col[col.length - 1].data.rank : "";
     data.rank = between(last || "", null);
     var tmp = "new-" + (++made), now = new Date().toISOString();
     tasks[tmp] = { id: tmp, data: Object.assign({ key: "" }, data), revision: 0, author: null, created: now, updated: now, pending: true };
@@ -1110,7 +1113,8 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   }
   function move(id, state, beforeId) {
     var t = tasks[id]; if (!t) return;
-    var col = inState(state).filter(function (x) { return x.id !== id; });
+    // Appending (a menu pick, a drop at the end) goes after the whole column, cards a filter hides included.
+    var col = inState(state, !beforeId).filter(function (x) { return x.id !== id; });
     var at = beforeId ? col.findIndex(function (x) { return x.id === beforeId; }) : col.length;
     if (at < 0) at = col.length;
     var prev = at > 0 ? col[at - 1].data.rank : "", next = at < col.length ? col[at].data.rank : null;
