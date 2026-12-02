@@ -14,7 +14,7 @@
   --st-backlog:#8a8f98;--st-todo:#5f6068;--st-in_progress:#b07d04;--st-in_review:#16a34a;--st-done:#3a3b42;--st-dropped:#8a8f98;
   --urgent:#b91c1c;--blocked:#b45309;--ic-ink:#3a3b42;--ic-off:#c9cad0;--ic-muted:#8a8f98;
   --epic-1:#0072B2;--epic-2:#009E73;--epic-3:#D55E00;--epic-4:#CC79A7;
-  --av-1:#9d174d;--av-2:#0e7490;--av-3:#b45309;--av-4:#7c3aed;--av-5:#15803d;--av-6:#be123c}
+  --av-1:#9d174d;--av-2:#0e7490;--av-3:#475569;--av-4:#7c3aed;--av-5:#15803d;--av-6:#4d7c0f}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.4 var(--font)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -66,10 +66,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .split{display:grid;grid-template-columns:1fr}
 .split.open{grid-template-columns:1fr}
 .tabs{display:flex;gap:4px;padding:8px 16px 0;overflow-x:auto}
-.tabs button{border:1px solid var(--rule);background:none;border-radius:99px;padding:4px 12px;min-height:36px;white-space:nowrap;cursor:pointer;color:var(--muted)}
+.tabs button{border:1px solid var(--rule);background:none;border-radius:99px;padding:4px 12px;min-height:36px;white-space:nowrap;cursor:pointer;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
 .tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);border-color:var(--ink)}
 .cols{display:grid;grid-template-columns:1fr;gap:12px;padding:16px}
-.col h2{display:flex;gap:8px;align-items:baseline;font-size:14px;font-weight:600;margin:0 0 8px}
+.col h2{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;margin:0 0 8px}
 .count{color:var(--muted);font-weight:400}
 .col[data-hide]{display:none}
 .col.drop{outline:2px dashed var(--accent);outline-offset:4px;border-radius:var(--radius)}
@@ -80,12 +80,23 @@ button,input,select,textarea{font:inherit;color:inherit}
 .card.fresh{animation:fresh 1.2s ease-out}
 @keyframes fresh{from{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}to{box-shadow:none}}
 .ref{font-size:13px;color:var(--muted);display:block}
-.chips{display:flex;flex-wrap:wrap;height:22px;overflow:hidden;contain:inline-size;gap:6px;margin-top:6px;font-size:13px;line-height:18px;color:var(--muted)}
-.chip{border:1px solid var(--rule);border-radius:99px;padding:1px 8px;display:inline-flex;gap:4px;align-items:center;white-space:nowrap;flex:none;max-width:100%;overflow:hidden}
-.chips>.dot{flex:none;align-self:center}
-.chip.warn{color:#b45309;border-color:#f3d9b1}
+/* A card: priority, key and who on top; the title (its one Tab stop); a footer of icon-only details. */
+.card[data-id]{display:grid;gap:4px;padding:10px 12px 9px}
+.ctop{display:flex;align-items:center;gap:6px;min-height:18px}
+.ctop .ref{display:inline;flex:1;min-width:0}
+.card .open{display:block;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.card .open:focus-visible{outline:none}
+.card:has(.open:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:18px;margin-top:2px}
+.foot .w{text-overflow:ellipsis}
+.whos{display:inline-flex;align-items:center}
+.whos .fb{padding:0;margin:0;border-radius:50%}
+.whos .fb+.fb{margin-left:-5px}
+.whos .fb:hover,.whos .fb[aria-pressed="true"]{background:none}
+.whos .av2{box-shadow:0 0 0 2px var(--surface);transition:box-shadow 150ms ease-out}
+.whos .fb:hover .av2{box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--rule)}
+.whos .fb[aria-pressed="true"] .av2{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--accent)}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
-.av{width:16px;height:16px;border-radius:50%;background:var(--rule);color:var(--ink);font-size:11px;display:inline-grid;place-items:center}
 .fold{color:var(--muted)}
 .card.fold{font-size:13px;min-height:36px;padding:8px 12px}
 .empty{font-size:14px;color:var(--muted);padding:4px 2px}
@@ -124,7 +135,6 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
 .wrap.open .tabs{display:none}
 .col h2{display:none}
 .pick{border:1px solid var(--rule);background:var(--surface);border-radius:var(--radius);padding:4px 8px;min-height:32px;max-width:min(320px,60vw);font-size:14px}
-.in{font-size:13px;color:var(--muted);display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .epics{list-style:none;margin:16px;padding:0;border-top:1px solid var(--rule)}
 .epics li{border-bottom:1px solid var(--rule)}
 .epic{border:0;background:none;width:100%;text-align:left;cursor:pointer;padding:12px 8px;min-height:44px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:baseline}
@@ -465,7 +475,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   // Blocked by / Blocking: an amber link; hover outlines the task it names, click goes to it.
   function lnk(rel, key) {
     return '<button type="button" class="lnk" data-ref="' + esc(key) + '" aria-label="' + esc(rel) + " " + esc(key) + ": go to " + esc(key) + '" title="' + esc(rel) + " " + esc(key) + '" tabindex="-1">' +
-      icon(rel === "Blocking" ? "blocking" : "blocked", 13) + '<span class="w" aria-hidden="true">' + esc(key) + "</span></button>";
+      icon(rel === "Blocking" ? "blocking" : "blocked", 13) + '<span class="w" aria-hidden="true">' + esc(rel) + " " + esc(key) + "</span></button>";
   }
   function avatar(h, size) {
     var n = String(h || "").replace(/^@/, ""); size = size || 18;
@@ -495,29 +505,32 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   function openBlockers(t) { return arr(t.data.blocked_by).filter(function (k) { var b = byKey(k); return !b || (stateOf(b) !== "done" && stateOf(b) !== "dropped"); }); }
 
   // --- Drawing ---
-  function chipsFor(t) {
-    var ws = arr(t.data.assignees).map(who).filter(Boolean), h = "", w0 = (ws[0] || "").replace(/^@/, "");
-    if (ws.length) h = '<span class="chip"><span class="av">' + esc(w0.slice(0, 1).toUpperCase()) + "</span>" + esc(w0) + (ws.length > 1 ? " +" + (ws.length - 1) : "") + "</span>";
-    var p = t.data.priority; if (p && p !== "none") h += '<span class="chip">' + esc((PRIORITIES.filter(function (x) { return x[0] === p; })[0] || [p, p])[1]) + "</span>";
-    if (Number(t.data.estimate) > 0) h += '<span class="chip">' + esc(t.data.estimate) + " pt" + (Number(t.data.estimate) === 1 ? "" : "s") + "</span>";
-    var due = dueText(t.data.due); if (due) h += '<span class="chip' + (overdue(t) ? " warn" : "") + '">' + esc(due) + "</span>";
-    // One line: who, priority, due, then a dot per label (its name is spoken, and shown on hover).
-    // A chip that doesn't fit whole goes to a second row the card never shows. Only an overdue date is amber.
-    arr(t.data.labels).forEach(function (id) { var l = labels[id]; if (l) h += '<span class="dot" role="img" aria-label="' + esc(l.data.name) + '" title="' + esc(l.data.name) + '" style="background:' + goodColor(l.data.color) + '"></span>'; });
-    var ob = openBlockers(t); if (ob.length) h += '<span class="chip">Blocked by ' + esc(ob.slice(0, 2).join(", ")) + (ob.length > 2 ? " +" + (ob.length - 2) : "") + "</span>";
-    return h ? '<span class="chips" id="chips-' + esc(t.id) + '">' + h + "</span>" : "";
+  // The card's footer: icon-only details, each a filter (epic, labels, estimate), then amber links to what blocks it
+  // and what it blocks. A detail's name slides out on hover and focus.
+  function footFor(t) {
+    var h = "", e = epicOf(t), est = Number(t.data.estimate), open = stateOf(t) !== "done" && stateOf(t) !== "dropped";
+    if (e) h += fb("epic", keyOf(e), e.data.title || keyOf(e), '<span style="--ep:' + epicColor(e) + '">' + icon("epic", 13) + "</span>", e.data.title || keyOf(e));
+    var ls = arr(t.data.labels).filter(function (id) { return labels[id]; });
+    if (ls.length) h += '<span class="labs">' + ls.map(function (id) { var l = labels[id]; return fb("label", id, l.data.name, '<span class="dot" style="background:' + goodColor(l.data.color) + '"></span>', l.data.name); }).join("") + "</span>";
+    if (est > 0) h += fb("estimate", est, est + " pt" + (est === 1 ? "" : "s"), icon("estimate", 13), String(est));
+    openBlockers(t).slice(0, 2).forEach(function (k) { h += lnk("Blocked by", k); });
+    if (open) blocks(t).filter(function (o) { var s = stateOf(o); return s !== "done" && s !== "dropped" && keyOf(o); }).slice(0, 2).forEach(function (o) { h += lnk("Blocking", keyOf(o)); });
+    return h ? '<span class="foot">' + h + "</span>" : "";
   }
   function cardHtml(t) {
-    // A div, not a button: browsers don't all let a button be dragged. Enter and Space open it, as a button's would.
-    var c = chipsFor(t);
-    return '<div role="button" tabindex="0" class="card" draggable="' + !ro + '" data-id="' + esc(t.id) + '" data-key="' + esc(keyOf(t)) + '"' + (c ? ' aria-describedby="chips-' + esc(t.id) + '"' : "") + (t.id === openId ? ' aria-current="true"' : "") + ">" +
-      (keyOf(t) ? '<span class="ref">' + esc(keyOf(t)) + "</span>" : t.pending ? '<span class="ref">Adding\u2026</span>' : "") + esc(t.data.title || "Untitled") + (epicOf(t) && keyOf(epicOf(t)) !== oneEpic() ? '<span class="in">' + esc(epicOf(t).data.title) + "</span>" : "") + c + "</div>";
+    // A div with a title that acts as its button: browsers don't all let a button be dragged. Enter and Space open it.
+    var p = t.data.priority || "none", ws = arr(t.data.assignees).map(who).filter(Boolean);
+    var top = fb("priority", p, (PRIORITIES.filter(function (x) { return x[0] === p; })[0] || [p, p])[1], icon("pr-" + (ICONS["pr-" + p] ? p : "none"), 14)) +
+      '<span class="ref">' + (keyOf(t) ? esc(keyOf(t)) : t.pending ? "Adding\u2026" : "") + "</span>" +
+      (ws.length ? '<span class="whos">' + ws.slice(0, 3).map(function (w) { return fb("assignee", w, w.replace(/^@/, ""), avatar(w, 18)); }).join("") + "</span>" : "");
+    return '<div class="card" draggable="' + !ro + '" data-id="' + esc(t.id) + '" data-key="' + esc(keyOf(t)) + '"' + (t.id === openId ? ' aria-current="true"' : "") + ">" +
+      '<span class="ctop">' + top + '</span><span class="open" role="button" tabindex="0">' + esc(t.data.title || "Untitled") + "</span>" + footFor(t) + "</div>";
   }
   function drawTabs() {
     var tabs = $("tabs");
     if (view.mode !== "board") { tabs.innerHTML = ""; return; }
     tabs.innerHTML = STATES.map(function (s) {
-      return '<button type="button" role="tab" data-tab="' + s[0] + '" aria-selected="' + (view.tab === s[0]) + '">' + esc(s[1]) + ' <span class="count">' + count(s[0]) + "</span></button>";
+      return '<button type="button" role="tab" data-tab="' + s[0] + '" aria-selected="' + (view.tab === s[0]) + '">' + icon("st-" + s[0], 14) + esc(s[1]) + ' <span class="count">' + count(s[0]) + "</span></button>";
     }).join("");
     var on = tabs.querySelector('[aria-selected="true"]');
     if (on && (on.offsetLeft < tabs.scrollLeft || on.offsetLeft + on.offsetWidth > tabs.scrollLeft + tabs.clientWidth)) tabs.scrollLeft = on.offsetLeft - 16;
@@ -531,7 +544,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
         body = list.map(cardHtml).join("") || (s[0] === "todo" && !Object.keys(tasks).length ? '<p class="empty">No tasks yet. Press N, or New task, to add the first.</p>' : filtered() && inState(s[0], true).length ? '<p class="none">No tasks match</p>' : '<p class="empty">No tasks.</p>');
         if (s[0] === "done" && list.length) body += '<button type="button" class="card fold" data-fold="close">Fold done tasks</button>';
       }
-      return '<section class="col" data-state="' + s[0] + '"' + hide + '><h2>' + esc(s[1]) + ' <span class="count">' + count(s[0]) + "</span></h2>" + body + "</section>";
+      return '<section class="col" data-state="' + s[0] + '"' + hide + '><h2>' + icon("st-" + s[0], 14) + esc(s[1]) + ' <span class="count">' + count(s[0]) + "</span></h2>" + body + "</section>";
     }).join("") + "</div>";
   }
   function drawList() {
@@ -857,7 +870,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     var i = order.indexOf(openId); i = i < 0 ? (dir > 0 ? 0 : order.length - 1) : Math.min(order.length - 1, Math.max(0, i + dir));
     openTask(order[i]);
     if (view.mode === "board") { view.tab = stateOf(tasks[order[i]]); draw(); }
-    var el = document.querySelector('[data-id="' + (window.CSS && CSS.escape ? CSS.escape(order[i]) : order[i]) + '"]'); if (el) el.focus();
+    var el = document.querySelector('[data-id="' + (window.CSS && CSS.escape ? CSS.escape(order[i]) : order[i]) + '"]'); if (el) (el.querySelector(".open") || el).focus();
   }
   var cmdSel = 0;
   function cmdItems() {
@@ -946,7 +959,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   });
   $("main").addEventListener("keydown", function (e) {
     var c = e.target.closest('.card[data-id]');
-    if (c && e.target === c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); if (!/^new-/.test(c.getAttribute("data-id"))) openTask(c.getAttribute("data-id")); }
+    if (c && e.target.classList.contains("open") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); if (!/^new-/.test(c.getAttribute("data-id"))) openTask(c.getAttribute("data-id")); }
   });
   var dragId = null;
   $("main").addEventListener("dragstart", function (e) { var c = e.target.closest(".card[data-id]"); if (!c || ro || /^new-/.test(c.getAttribute("data-id"))) { e.preventDefault(); return; } dragId = c.getAttribute("data-id"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", dragId); } catch (x) {} });
