@@ -39,7 +39,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .filters[hidden]{display:none}
 .flab{color:var(--muted);margin-right:2px}
 .fchip{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 0 0 8px;border:1px solid var(--rule);border-radius:99px;background:var(--surface)}
+.fchip{max-width:100%}
 .fchip b{font-weight:500;color:var(--muted)}
+.fchip .fv{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:32ch}
 .fx{border:0;background:none;width:24px;height:24px;border-radius:50%;cursor:pointer;color:var(--muted);font-size:15px;line-height:1}
 .fx:hover,.clear:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 .clear{margin-left:auto;border:0;background:none;color:var(--muted);cursor:pointer;min-height:26px;padding:0 6px;border-radius:6px;display:inline-flex;gap:6px;align-items:center}
@@ -228,7 +230,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     person: '<circle cx="8" cy="5" r="3.2" fill="currentColor"/><path d="M1.8 14.5a6.2 5 0 0 1 12.4 0z" fill="currentColor"/>'
   };
   function icon(key, size) { size = size || 14; return '<svg class="ic" width="' + size + '" height="' + size + '" viewBox="0 0 16 16" aria-hidden="true">' + (ICONS[key] || "") + "</svg>"; }
-  // A person's colour, the same on every page of the project: var(--av-N).
+  // A person's colour, the same on every page of the project: one of --av-1 to --av-6.
   function avatarIndex(h) {
     h = String(h || "").trim().toLowerCase().replace(/^@/, "");
     for (var i = 0, n = 0; i < h.length; i++) n = (n * 31 + h.charCodeAt(i)) >>> 0;
@@ -480,7 +482,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     if (!on) { bar.innerHTML = ""; return; }
     bar.innerHTML = '<span class="flab">Filtered</span>' + FIELDS.map(function (f) {
       return view.filter[f].map(function (v) { var w = filterWord(f, v);
-        return '<span class="fchip"><b>' + esc(FIELD_NAME[f]) + "</b>" + (w ? " " + esc(w) : "") + '<button type="button" class="fx" data-f="' + f + '" data-v="' + esc(v) + '" aria-label="Remove ' + esc(FIELD_NAME[f]) + (w ? ": " + esc(w) : "") + '">×</button></span>'; }).join("");
+        return '<span class="fchip"><b>' + esc(FIELD_NAME[f]) + "</b>" + (w ? '<span class="fv">' + esc(w) + "</span>" : "") + '<button type="button" class="fx" data-f="' + f + '" data-v="' + esc(v) + '" aria-label="Remove ' + esc(FIELD_NAME[f]) + (w ? ": " + esc(w) : "") + '">×</button></span>'; }).join("");
     }).join("") + '<button type="button" class="clear" id="clear-f">Clear <span class="kbd">Esc</span></button>';
   }
   function count(s) { var n = inState(s).length, m = inState(s, true).length; return filtered() ? n + " of " + m : String(n); }
@@ -512,12 +514,14 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     tabs.innerHTML = STATES.map(function (s) {
       return '<button type="button" role="tab" data-tab="' + s[0] + '" aria-selected="' + (view.tab === s[0]) + '">' + esc(s[1]) + ' <span class="count">' + count(s[0]) + "</span></button>";
     }).join("");
+    var on = tabs.querySelector('[aria-selected="true"]');
+    if (on && (on.offsetLeft < tabs.scrollLeft || on.offsetLeft + on.offsetWidth > tabs.scrollLeft + tabs.clientWidth)) tabs.scrollLeft = on.offsetLeft - 16;
   }
   function drawBoard() {
     return '<div class="cols">' + STATES.map(function (s) {
       var list = inState(s[0]), hide = view.tab !== s[0] ? " data-hide" : "";
       var body;
-      if (s[0] === "done" && !view.showDone) body = list.length ? '<button type="button" class="card fold" data-fold="open">' + list.length + " done · Show</button>" : '<p class="empty">Nothing done yet.</p>';
+      if (s[0] === "done" && !view.showDone) body = list.length ? '<button type="button" class="card fold" data-fold="open">' + list.length + " done · Show</button>" : filtered() && inState(s[0], true).length ? '<p class="none">No tasks match</p>' : '<p class="empty">Nothing done yet.</p>';
       else {
         body = list.map(cardHtml).join("") || (s[0] === "todo" && !Object.keys(tasks).length ? '<p class="empty">No tasks yet. Press N, or New task, to add the first.</p>' : filtered() && inState(s[0], true).length ? '<p class="none">No tasks match</p>' : '<p class="empty">No tasks.</p>');
         if (s[0] === "done" && list.length) body += '<button type="button" class="card fold" data-fold="close">Fold done tasks</button>';
