@@ -394,12 +394,19 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     if (link) keepView();
     if (got.task) wantTask = dec(got.task).toUpperCase();
   }
-  function writeHash() {
+  // st: the status the address carries as s= (the board's column a link opens on); none unless given.
+  function hashFor(st) {
     var f = FIELDS.filter(function (k) { return view.filter[k].length; }).map(function (k) { return k + ":" + view.filter[k].map(function (v) { return encodeURIComponent(v); }).join(","); }).join("|");
     var parts = [], t = openId && tasks[openId] && keyOf(tasks[openId]);
     if (f) parts.push("f=" + f);
+    if (st) parts.push("s=" + st);
     if (t) parts.push("task=" + encodeURIComponent(t));
-    var h = parts.length ? "#" + parts.join("&") : "";
+    return parts.length ? "#" + parts.join("&") : "";
+  }
+  // A status the address carries (a link's s=, or Open board's) stays there and follows the board's tab.
+  function writeHash(st) {
+    if (st === undefined) st = view.mode === "board" && /(^#|&)s=/.test(location.hash) ? view.tab : "";
+    var h = hashFor(st);
     if (h !== location.hash) try { history.replaceState(null, "", h || location.pathname + location.search); } catch (e) {}
   }
   readHash();
@@ -547,13 +554,14 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     return String(v).replace(/^@/, "");
   }
   function drawFilters() {
-    var bar = $("filters"), on = filtered();
+    var bar = $("filters"), st = view.mode === "epics" && view.st, on = filtered() || !!st;
     bar.hidden = !on;
     if (!on) { bar.innerHTML = ""; return; }
     bar.innerHTML = '<span class="flab">Filtered</span>' + FIELDS.map(function (f) {
       return view.filter[f].map(function (v) { var w = filterWord(f, v);
         return '<span class="fchip"><b>' + esc(FIELD_NAME[f]) + "</b>" + (w ? '<span class="fv">' + esc(w) + "</span>" : "") + '<button type="button" class="fx" data-f="' + f + '" data-v="' + esc(v) + '" aria-label="Remove ' + esc(FIELD_NAME[f]) + (w ? ": " + esc(w) : "") + '">×</button></span>'; }).join("");
-    }).join("") + '<button type="button" class="clear" id="clear-f">Clear <span class="kbd">Esc</span></button>';
+    }).join("") + (st ? '<span class="fchip"><b>Status</b><span class="fv">' + esc(stName(st)) + '</span><button type="button" class="fx" data-st-x aria-label="Remove Status: ' + esc(stName(st)) + '">×</button></span>' : "") +
+      '<button type="button" class="clear" id="clear-f">Clear <span class="kbd">Esc</span></button>';
   }
   function count(s) { var n = inState(s).length, m = inState(s, true).length; return filtered() ? n + " of " + m : String(n); }
   function blocks(t) { var k = keyOf(t); if (!k) return []; return Object.keys(tasks).map(function (i) { return tasks[i]; }).filter(function (o) { return arr(o.data.blocked_by).indexOf(k) >= 0; }); }
@@ -618,7 +626,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     var ls = arr(t.data.labels).filter(function (id) { return labels[id]; });
     if (ls.length) h += '<span class="labs">' + ls.map(function (id) { var n = labels[id].data.name; return fb("label", id, n, '<span class="dot" style="background:' + goodColor(labels[id].data.color) + '"></span>', n); }).join("") + "</span>";
     if (est > 0) h += fb("estimate", est, filterWord("estimate", est), icon("estimate", 13), filterWord("estimate", est));
-    if (due) h += '<span class="fi" role="img" aria-label="Due ' + esc(due) + (overdue(t) ? ", overdue" : "") + '" title="Due ' + esc(due) + '">' + icon("due", 13) + '<span class="w" aria-hidden="true">' + esc(due) + "</span></span>";
+    if (due) h += '<span class="fi" data-m="due" role="img" aria-label="Due ' + esc(due) + (overdue(t) ? ", overdue" : "") + '" title="Due ' + esc(due) + '">' + icon("due", 13) + '<span class="w" aria-hidden="true">' + esc(due) + "</span></span>";
     h += openBlockers(t).map(function (k) { return lnk("Blocked by", k); }).join("");
     if (st !== "done" && st !== "dropped") h += blocks(t).filter(function (o) { return stateOf(o) !== "done" && stateOf(o) !== "dropped"; }).map(function (o) { return lnk("Blocking", keyOf(o)); }).join("");
     return h;
@@ -639,6 +647,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     all.forEach(function (k) { var s = stateOf(k); c[s] = (c[s] || 0) + 1; });
     return { done: c.done || 0, n: n, meter: '<span class="meter" role="img" aria-label="' + (c.done || 0) + " of " + n + ' done">' + ["done", "in_review", "in_progress", "todo"].map(function (s) { return c[s] ? '<i style="width:' + (100 * c[s] / n) + "%;background:var(--st-" + s + ')"></i>' : ""; }).join("") + "</span>" };
   }
+  function stName(s) { return (STATES.filter(function (x) { return x[0] === s; })[0] || [s, s])[1]; }
   function stateName(t) { var s = stateOf(t); return (STATES.filter(function (x) { return x[0] === s; })[0] || [s, "Dropped"])[1]; }
   function firstLine(v) { return String(v || "").split("\n")[0]; }
   // Epics: a status count picks that status here (view.st); the epic, people and blocked filter as everywhere.
@@ -675,7 +684,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     if (filtered() || view.st) {
       var m = 0, n = 0, rows = STATES.map(function (s) { var l = inState(s[0]).filter(stMatch); m += inState(s[0], true).length; n += l.length; return l.length ? group(s, l, String(l.length)) : ""; }).join("");
       h += '<section class="board2" aria-label="Tasks matching the filter"><div class="bhead"><h2>Tasks <span class="count">' + n + " of " + m + "</span></h2>" +
-        '<a class="btn" data-go href="' + esc((location.hash || "#") + (view.st ? (location.hash ? "&" : "") + "s=" + view.st : "")) + '">Open board \u2192</a></div>' +
+        '<a class="btn" data-go href="' + esc(hashFor(view.st) || "#") + '">Open board \u2192</a></div>' +
         (n ? '<div class="list">' + rows + "</div>" : '<p class="none">No tasks match</p>') + "</section>";
     }
     return '<div class="epx">' + h + "</div>";
@@ -1058,7 +1067,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     wrap.addEventListener(k, function (e) { var l = e.target.closest && e.target.closest(".lnk[data-ref]"); if (l) hit(l.getAttribute("data-ref"), k === "mouseover" || k === "focusin"); });
   });
   window.addEventListener("hashchange", function () { readHash(); keepView(); draw(); follow(); });
-  $("tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (!b) return; view.tab = b.getAttribute("data-tab"); keepView(); draw(); });
+  $("tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (!b) return; view.tab = b.getAttribute("data-tab"); keepView(); writeHash(); draw(); });
   $("main").addEventListener("click", function (e) {
     var f = e.target.closest("[data-fold]"); if (f) { view.showDone = f.getAttribute("data-fold") === "open"; keepView(); draw(); return; }
     var ep = e.target.closest("[data-epic]"); if (ep) { pickEpic(ep.getAttribute("data-epic")); return; }
@@ -1072,8 +1081,8 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     else if (o) { e.stopPropagation(); toggleFilter("epic", o.parentNode.getAttribute("data-key")); }
     else if (g) {
       e.preventDefault(); e.stopPropagation();
-      view.mode = "board"; if (view.st) { view.tab = view.st; if (view.st === "done") view.showDone = true; }
-      view.st = ""; keepView(); writeHash(); draw();
+      var st = view.st; view.mode = "board"; if (st) { view.tab = st; if (st === "done") view.showDone = true; }
+      view.st = ""; keepView(); writeHash(st); draw();
     }
   }, true);
   // Esc lets go of the picked status along with the filter.
@@ -1082,7 +1091,10 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     var a = document.activeElement; if (a && $("panel").contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
     view.st = ""; if (!filtered()) { e.preventDefault(); e.stopPropagation(); draw(); }
   }, true);
-  $("filters").addEventListener("click", function (e) { if (e.target.closest("#clear-f")) view.st = ""; }, true);
+  $("filters").addEventListener("click", function (e) {
+    if (e.target.closest("[data-st-x]")) { e.stopPropagation(); view.st = ""; draw(); }
+    else if (e.target.closest("#clear-f")) view.st = "";
+  }, true);
   $("main").addEventListener("keydown", function (e) {
     var c = e.target.closest('.card[data-id]');
     if (c && e.target.classList.contains("open") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); if (!/^new-/.test(c.getAttribute("data-id"))) openTask(c.getAttribute("data-id")); }
