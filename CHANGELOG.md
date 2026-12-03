@@ -7,6 +7,12 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-03
+
+### Changed
+
+- Every task gets a description: `body` (the outcome needed and how to tell it's done) is required, and `new` and `add` answer `no_description` with any task left without one.
+
 ## [1.3.2] - 2026-12-03
 
 ### Fixed
@@ -67,7 +73,8 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 - Boards show changes live and open at once on what the reader saw last.
 - The database page lists the boards, where things stand and the last changes.
 
-[unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.3.2...HEAD
+[unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.3.3...HEAD
+[1.3.3]: https://github.com/jamescalam/skill-projects/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/jamescalam/skill-projects/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/jamescalam/skill-projects/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/jamescalam/skill-projects/compare/v1.2.0...v1.3.0
