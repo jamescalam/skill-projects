@@ -7,6 +7,12 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-03
+
+### Fixed
+
+- The task panel shows a task's epic in its own row; it was hidden in the closed fold. The fold (sprint, blocked by, reviewers) opens when one of them is set.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added
@@ -55,7 +61,8 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 - Boards show changes live and open at once on what the reader saw last.
 - The database page lists the boards, where things stand and the last changes.
 
-[unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.3.0...HEAD
+[unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/jamescalam/skill-projects/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/jamescalam/skill-projects/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/jamescalam/skill-projects/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/jamescalam/skill-projects/compare/v1.0.0...v1.1.0
