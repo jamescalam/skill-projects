@@ -20,13 +20,13 @@ each board allowed to write, all shared alike. It talks to Spacesheep through th
 if it isn't installed) and prints the links as JSON.
 
 1. **The tasks, if the ask names any** (or implies them: "a launch plan", "the steps to …"). One Write call, never
-   edited after: a `tasks.json` list. You need no other file for it; each task is an object of these, all but
-   `title` optional:
+   edited after: a `tasks.json` list. You need no other file for it; each task is an object of these: `title` and
+   `body` always, the rest optional:
 
    | Field | Value |
    |---|---|
    | `title` | one line |
-   | `body` | Markdown: what done means, and anything else |
+   | `body` | Markdown, never empty: the outcome needed and how to tell it's done, in 1-3 lines, with links to where it was asked |
    | `state` | `backlog`, `todo` (the default), `in_progress`, `in_review`, `done` |
    | `priority` | `urgent`, `high`, `medium`, `low`, `none` |
    | `labels` | label names from `--labels`: `["Design"]` |
@@ -79,7 +79,7 @@ board shows where work is stuck, which a team needs to keep work flowing.
 `"source": {"ref": "ALA-2135", "url": "…"}`: the board shows it and finds it in ⌘K. Either way, put when and by whom
 it was made in `source.created_at` and `source.author`. Add `--archive done` to file done and dropped tasks in the
 archive straight away: a collection holds 2,000 tasks. The command's answer lists any body it cut at 10,000
-characters. Then run `check` (below) and say what it found.
+characters, and under `no_description` any task you left without one. Then run `check` (below) and say what it found.
 
 **Add tasks later** the same way: `node <folder>/assets/projects.js add <database @owner/slug or link> --tasks
 more.json`. It takes their keys in one guarded claim, so two agents adding at once never share a key.
@@ -97,7 +97,7 @@ Do the same with the MCP tools, each step as soon as what it needs exists, side 
    is its address, `@owner/slug`.
 2. Then, side by side: `create_space` each board (`templates/board.html`, `{{SOURCE}}` = the database's
    `@owner/slug`, `{{TITLE}}` = the board's name), and `create_record` each label in `labels`.
-3. Then, side by side: `create_record` each task in `tasks` (`key` = `<KEY>-1`, `-2`…; `rank` in order per column,
+3. Then, side by side: `create_record` each task in `tasks`, each with its `body` (`key` = `<KEY>-1`, `-2`…; `rank` in order per column,
    `"i"`, `"r"`, `"v"`…; `labels` as label record ids), `create_record` in `settings`
    (`{"key", "name", "next": <tasks + 1>, "home": <database url>, "boards": [{"name", "url"}]}`), and
    `update_collection` on `tasks`, `labels` and `settings` with `writers_ids` = every board's id.
@@ -110,7 +110,7 @@ spaces an hour, and a project is one space plus one per board.
 - Change a task: `update_record` with the whole data and the `revision` you read. A conflict means it changed since:
   read it again, apply your change to the new data, and send that.
 - Make one task: read the settings record, `update_record` it to `next + 1` with the `revision` you read, then
-  `create_record` in `tasks` with `key` = `<key>-<the number you took>`. A conflict means someone took that number:
+  `create_record` in `tasks` with `key` = `<key>-<the number you took>` and a `body` (what's needed, how to tell it's done). A conflict means someone took that number:
   read again and take the next. (`projects.js add` does this for you.)
 - A task turns out to wait on another: add the other's key to its `blocked_by` in the same update.
 - Moving a task between columns sets `state`, and `rank` to text that sorts between its new neighbours.

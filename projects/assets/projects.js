@@ -171,12 +171,13 @@ function taskRecords(tasks, key, first, labelIds, lastRank = {}, taken = new Set
     return /^[A-Za-z][A-Za-z0-9]{2,4}-\d+$/.test(r) ? r.toUpperCase() : null;
   };
   const who = (v) => (Array.isArray(v) ? v.map((h) => String(h).trim().slice(0, 80)).filter(Boolean).slice(0, 10) : undefined);
-  const cut = [];
+  const cut = [], bare = [];
   const records = tasks.map((t, i) => {
     const d = { ...t, key: keys[i], title: String(t.title).trim().slice(0, 200), state: t.state || "todo" };
     delete d.rank; delete d.number;
     d.rank = lastRank[d.state] = between(lastRank[d.state] || "", null);
     if (t.body != null && String(t.body).length > BODY_MAX) { d.body = String(t.body).slice(0, BODY_MAX); cut.push(keys[i]); }
+    if (!String(d.body || "").trim()) bare.push(keys[i]);
     if (Array.isArray(t.labels)) d.labels = t.labels.map((l) => labelIds[String(l).toLowerCase()] || l).filter((l) => Object.values(labelIds).includes(l)).slice(0, 10);
     if (Array.isArray(t.blocked_by)) d.blocked_by = t.blocked_by.map(keyAt).filter(Boolean).slice(0, 20);
     if (t.parent != null) { const p = keyAt(t.parent); if (p) d.parent = p; else delete d.parent; }
@@ -188,7 +189,7 @@ function taskRecords(tasks, key, first, labelIds, lastRank = {}, taken = new Set
     if (t.source) d.source = Object.fromEntries(["ref", "url", "created_at", "author"].filter((f) => t.source[f] != null).map((f) => [f, String(t.source[f]).slice(0, 300)]));
     return d;
   });
-  return { records, next, cut };
+  return { records, next, cut, bare };
 }
 // The sprints the settings record lists: those the file gives, then any a task names.
 function sprintList(had, records) {
@@ -301,7 +302,7 @@ async function newProject() {
   const [db, spaces] = await Promise.all([dbP, boardsP, tasksP, restP]);
   ss.close();
   process.stdout.write(JSON.stringify({ project: name, key, database: { name: db.name, url: db.url }, boards: spaces.map((sp, i) => ({ name: boards[i], url: sp.url })), labels: labels.length, tasks: tasks.length,
-    archived: planAll.records.filter(archived).length, ...(planAll.cut.length ? { bodies_cut_at_10000: planAll.cut } : {}), ms: ms() }, null, 2) + "\n");
+    archived: planAll.records.filter(archived).length, ...(planAll.cut.length ? { bodies_cut_at_10000: planAll.cut } : {}), ...(planAll.bare.length ? { no_description: planAll.bare } : {}), ms: ms() }, null, 2) + "\n");
 }
 
 async function addTasks() {
@@ -327,7 +328,7 @@ async function addTasks() {
   }
   const made = await all(plan.records.map((d) => write(() => ss.call("create_record", { space, collection: archived(d) ? "archive" : "tasks", data: d }))));
   ss.close();
-  process.stdout.write(JSON.stringify({ added: made.map((m) => m.record && m.record.data.key), ...(plan.cut.length ? { bodies_cut_at_10000: plan.cut } : {}), ms: ms() }, null, 2) + "\n");
+  process.stdout.write(JSON.stringify({ added: made.map((m) => m.record && m.record.data.key), ...(plan.cut.length ? { bodies_cut_at_10000: plan.cut } : {}), ...(plan.bare.length ? { no_description: plan.bare } : {}), ms: ms() }, null, 2) + "\n");
 }
 
 async function archiveTasks() {

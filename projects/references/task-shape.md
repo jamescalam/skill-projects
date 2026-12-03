@@ -16,7 +16,7 @@ protobuf messages.
 |---|---|---|
 | `key` | text, `<KEY>-<n>` | Its key, `PROJ-12`. Taken from `settings.next` when the task is made; never reused. An import may keep its own (`ALA-2135` in a project keyed ALA): `next` then goes past the highest |
 | `title` | text, 1-200 characters | What it is, in a line |
-| `body` | Markdown, at most 10,000 characters | What done means, and anything else worth knowing |
+| `body` | Markdown, 1-10,000 characters, never empty | The outcome needed and how to tell it's done, with links to where it was asked |
 | `state` | `backlog`, `todo`, `in_progress`, `in_review`, `done` or `dropped` | Where it is; a board's columns, in this order. `dropped` is hidden from the board |
 | `assignees` | @handles or names, at most 10 | Who does it: people or agents. `@handle` for someone on Spacesheep, else a name as written ("Carlos", "Release agent") |
 | `priority` | `urgent`, `high`, `medium`, `low` or `none` | How soon |
