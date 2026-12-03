@@ -227,6 +227,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
 .dot.big{width:14px;height:14px}
 .said{margin:0 0 12px 2px;font-size:13px;color:var(--muted)}
 .panel textarea.body{min-height:300px;margin-top:4px}
+.props.epic{margin:6px 0 10px}
 .more{margin-top:14px;font-size:14px}
 .more summary{cursor:pointer;color:var(--muted);min-height:32px;display:flex;align-items:center}
 .mbtn{display:flex;gap:6px;align-items:center;width:100%;min-height:32px;border:1px solid var(--rule);border-radius:4px;padding:4px 6px;background:var(--ground);text-align:left;cursor:pointer}
@@ -765,7 +766,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   }
 
   // --- The task panel: the strip of field buttons, a line saying it all, the description, the rest folded. ---
-  var draft = null, moreOpen = false;
+  var draft = null, moreOpen = null, moreFor;   // the fold, for task moreFor: null opens it when a field in it is set; true or false once you open or close it
   function field(label, html) { return "<dt>" + esc(label) + "</dt><dd>" + html + "</dd>"; }
   function bare(h) { return who(h).replace(/^@/, ""); }
   function prioName(p) { return (PRIORITIES.filter(function (x) { return x[0] === p; })[0] || [p, "No priority"])[1]; }
@@ -799,15 +800,16 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     var t = drafting ? { id: null, data: draft } : tasks[openId];
     if (!t) { openId = null; p.innerHTML = ""; draw(); return; }
     var d = t.data, up = byKey(String(d.parent || "")), rs = arr(d.reviewers).map(who).filter(Boolean);
-    var blk = drafting ? [] : blocks(t), kids = drafting ? [] : sorted(kidsOf(t).slice()).sort(function (a, b) { return STATE_AT[stateOf(a)] - STATE_AT[stateOf(b)]; });
+    if (moreFor !== openId) { moreFor = openId; moreOpen = null; }
+    var blk = drafting ? [] : blocks(t), foldOpen = moreOpen != null ? moreOpen : !!(d.sprint || arr(d.blocked_by).length || rs.length || blk.length), kids = drafting ? [] : sorted(kidsOf(t).slice()).sort(function (a, b) { return STATE_AT[stateOf(a)] - STATE_AT[stateOf(b)]; });
     p.innerHTML =
       '<div class="panel-head"><div class="grow"><span class="ref">' + esc(drafting ? "New task" : (keyOf(t) || "Task")) + (settings && settings.data.name && settings.data.name !== document.querySelector(".top h1").textContent.trim() ? " · " + esc(settings.data.name) : "") + "</span>" +
       '<textarea class="title" data-f="title" maxlength="200" rows="1" placeholder="Task title" aria-label="Title">' + esc(d.title || "") + "</textarea></div>" +
       '<button type="button" class="x" id="close" aria-label="Close the task">×</button></div>' +
       stripHtml(t) +
+      '<dl class="props epic">' + field("Epic", mbtn("parent", panelEpicIcon(up, 16), up ? up.data.title || keyOf(up) : "None", !up)) + "</dl>" +
       '<textarea class="body" data-f="body" maxlength="10000" placeholder="What done means, and anything else worth knowing" aria-label="Description">' + esc(d.body || "") + "</textarea>" +
-      '<details class="more"' + (moreOpen ? " open" : "") + '><summary>Epic, sprint, blocked by, reviewers</summary><dl class="props">' +
-      field("Epic", mbtn("parent", panelEpicIcon(up, 16), up ? up.data.title || keyOf(up) : "None", !up)) +
+      '<details class="more"' + (foldOpen ? " open" : "") + '><summary>Sprint, blocked by, reviewers</summary><dl class="props">' +
       field("Sprint", '<input data-f="sprint" list="sprints" maxlength="80" placeholder="None" value="' + esc(d.sprint || "") + '"><datalist id="sprints">' + sprints().map(function (x) { return '<option value="' + esc(x.name) + '">'; }).join("") + "</datalist>") +
       field("Blocked by", '<input data-f="blocked_by" placeholder="' + esc(((settings && settings.data.key) || "TASK") + "-3, " + ((settings && settings.data.key) || "TASK") + "-7") + '" value="' + esc(arr(d.blocked_by).join(", ")) + '">') +
       (blk.length ? field("Blocks", esc(blk.map(keyOf).join(", "))) : "") +
@@ -822,7 +824,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     fit(); ti.addEventListener("input", fit);
     ti.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); if (drafting) createTask(); else ti.blur(); } });
     p.querySelector(".sbtn").tabIndex = 0;
-    p.querySelector(".more").addEventListener("toggle", function () { moreOpen = this.open; });
+    p.querySelector(".more").addEventListener("toggle", function () { if (this.isConnected) moreOpen = this.open; });
     markOpen();
     if (had && p.querySelector('[data-m="' + had + '"]')) p.querySelector('[data-m="' + had + '"]').focus();
     if (ro) showOnly(p);
@@ -957,7 +959,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   }
   function menuFor(f) {
     var p = $("panel"), m = p.querySelector(".more");
-    if ((f === "parent" || f === "reviewers") && m) m.open = moreOpen = true;
+    if (f === "reviewers" && m) m.open = moreOpen = true;
     openMenu(f, drafting ? null : openId, p.querySelector('[data-m="' + f + '"]'));
   }
   $("dd").addEventListener("keydown", function (e) {
