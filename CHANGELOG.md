@@ -7,6 +7,12 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-03
+
+### Fixed
+
+- The task panel is back to the chosen layout: epic first in the fold under the description, with no row of its own. The fold opens when any field in it is set, and fits a phone.
+
 ## [1.3.1] - 2026-12-03
 
 ### Fixed
@@ -61,7 +67,8 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 - Boards show changes live and open at once on what the reader saw last.
 - The database page lists the boards, where things stand and the last changes.
 
-[unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.3.1...HEAD
+[unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/jamescalam/skill-projects/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/jamescalam/skill-projects/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/jamescalam/skill-projects/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/jamescalam/skill-projects/compare/v1.1.0...v1.2.0
