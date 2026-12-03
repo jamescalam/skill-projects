@@ -176,8 +176,8 @@ function taskRecords(tasks, key, first, labelIds, lastRank = {}, taken = new Set
     const d = { ...t, key: keys[i], title: String(t.title).trim().slice(0, 200), state: t.state || "todo" };
     delete d.rank; delete d.number;
     d.rank = lastRank[d.state] = between(lastRank[d.state] || "", null);
-    if (!String(t.body || "").trim()) bare.push(keys[i]);
     if (t.body != null && String(t.body).length > BODY_MAX) { d.body = String(t.body).slice(0, BODY_MAX); cut.push(keys[i]); }
+    if (!String(d.body || "").trim()) bare.push(keys[i]);
     if (Array.isArray(t.labels)) d.labels = t.labels.map((l) => labelIds[String(l).toLowerCase()] || l).filter((l) => Object.values(labelIds).includes(l)).slice(0, 10);
     if (Array.isArray(t.blocked_by)) d.blocked_by = t.blocked_by.map(keyAt).filter(Boolean).slice(0, 20);
     if (t.parent != null) { const p = keyAt(t.parent); if (p) d.parent = p; else delete d.parent; }

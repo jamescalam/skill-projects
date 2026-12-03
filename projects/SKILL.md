@@ -97,7 +97,7 @@ Do the same with the MCP tools, each step as soon as what it needs exists, side 
    is its address, `@owner/slug`.
 2. Then, side by side: `create_space` each board (`templates/board.html`, `{{SOURCE}}` = the database's
    `@owner/slug`, `{{TITLE}}` = the board's name), and `create_record` each label in `labels`.
-3. Then, side by side: `create_record` each task in `tasks` (`key` = `<KEY>-1`, `-2`…; `rank` in order per column,
+3. Then, side by side: `create_record` each task in `tasks`, each with its `body` (`key` = `<KEY>-1`, `-2`…; `rank` in order per column,
    `"i"`, `"r"`, `"v"`…; `labels` as label record ids), `create_record` in `settings`
    (`{"key", "name", "next": <tasks + 1>, "home": <database url>, "boards": [{"name", "url"}]}`), and
    `update_collection` on `tasks`, `labels` and `settings` with `writers_ids` = every board's id.
@@ -110,7 +110,7 @@ spaces an hour, and a project is one space plus one per board.
 - Change a task: `update_record` with the whole data and the `revision` you read. A conflict means it changed since:
   read it again, apply your change to the new data, and send that.
 - Make one task: read the settings record, `update_record` it to `next + 1` with the `revision` you read, then
-  `create_record` in `tasks` with `key` = `<key>-<the number you took>`. A conflict means someone took that number:
+  `create_record` in `tasks` with `key` = `<key>-<the number you took>` and a `body` (what's needed, how to tell it's done). A conflict means someone took that number:
   read again and take the next. (`projects.js add` does this for you.)
 - A task turns out to wait on another: add the other's key to its `blocked_by` in the same update.
 - Moving a task between columns sets `state`, and `rank` to text that sorts between its new neighbours.
