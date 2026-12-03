@@ -766,7 +766,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   }
 
   // --- The task panel: the strip of field buttons, a line saying it all, the description, the rest folded. ---
-  var draft = null, moreOpen = null;   // the fold: null opens it when a field in it is set; true or false once you open or close it
+  var draft = null, moreOpen = null, moreFor;   // the fold, for task moreFor: null opens it when a field in it is set; true or false once you open or close it
   function field(label, html) { return "<dt>" + esc(label) + "</dt><dd>" + html + "</dd>"; }
   function bare(h) { return who(h).replace(/^@/, ""); }
   function prioName(p) { return (PRIORITIES.filter(function (x) { return x[0] === p; })[0] || [p, "No priority"])[1]; }
@@ -800,6 +800,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     var t = drafting ? { id: null, data: draft } : tasks[openId];
     if (!t) { openId = null; p.innerHTML = ""; draw(); return; }
     var d = t.data, up = byKey(String(d.parent || "")), rs = arr(d.reviewers).map(who).filter(Boolean);
+    if (moreFor !== openId) { moreFor = openId; moreOpen = null; }
     var blk = drafting ? [] : blocks(t), foldOpen = moreOpen != null ? moreOpen : !!(d.sprint || arr(d.blocked_by).length || rs.length || blk.length), kids = drafting ? [] : sorted(kidsOf(t).slice()).sort(function (a, b) { return STATE_AT[stateOf(a)] - STATE_AT[stateOf(b)]; });
     p.innerHTML =
       '<div class="panel-head"><div class="grow"><span class="ref">' + esc(drafting ? "New task" : (keyOf(t) || "Task")) + (settings && settings.data.name && settings.data.name !== document.querySelector(".top h1").textContent.trim() ? " · " + esc(settings.data.name) : "") + "</span>" +
@@ -823,7 +824,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     fit(); ti.addEventListener("input", fit);
     ti.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); if (drafting) createTask(); else ti.blur(); } });
     p.querySelector(".sbtn").tabIndex = 0;
-    p.querySelector(".more").addEventListener("toggle", function () { if (this.open !== foldOpen) moreOpen = this.open; });
+    p.querySelector(".more").addEventListener("toggle", function () { if (this.isConnected) moreOpen = this.open; });
     markOpen();
     if (had && p.querySelector('[data-m="' + had + '"]')) p.querySelector('[data-m="' + had + '"]').focus();
     if (ro) showOnly(p);
