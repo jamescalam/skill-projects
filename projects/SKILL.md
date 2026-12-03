@@ -20,13 +20,13 @@ each board allowed to write, all shared alike. It talks to Spacesheep through th
 if it isn't installed) and prints the links as JSON.
 
 1. **The tasks, if the ask names any** (or implies them: "a launch plan", "the steps to …"). One Write call, never
-   edited after: a `tasks.json` list. You need no other file for it; each task is an object of these, all but
-   `title` optional:
+   edited after: a `tasks.json` list. You need no other file for it; each task is an object of these: `title` and
+   `body` always, the rest optional:
 
    | Field | Value |
    |---|---|
    | `title` | one line |
-   | `body` | Markdown: what done means, and anything else |
+   | `body` | Markdown, never empty: the outcome needed and how to tell it's done, in 1-3 lines, with links to where it was asked |
    | `state` | `backlog`, `todo` (the default), `in_progress`, `in_review`, `done` |
    | `priority` | `urgent`, `high`, `medium`, `low`, `none` |
    | `labels` | label names from `--labels`: `["Design"]` |
@@ -79,7 +79,7 @@ board shows where work is stuck, which a team needs to keep work flowing.
 `"source": {"ref": "ALA-2135", "url": "…"}`: the board shows it and finds it in ⌘K. Either way, put when and by whom
 it was made in `source.created_at` and `source.author`. Add `--archive done` to file done and dropped tasks in the
 archive straight away: a collection holds 2,000 tasks. The command's answer lists any body it cut at 10,000
-characters. Then run `check` (below) and say what it found.
+characters, and under `no_description` any task you left without one. Then run `check` (below) and say what it found.
 
 **Add tasks later** the same way: `node <folder>/assets/projects.js add <database @owner/slug or link> --tasks
 more.json`. It takes their keys in one guarded claim, so two agents adding at once never share a key.
