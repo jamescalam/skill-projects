@@ -7,6 +7,8 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-04
+
 ### Changed
 
 - A PR that names a task's key is linked to it and closes it on merge by itself, where the repo has Spacesheep's GitHub App: no rule to save.
@@ -82,7 +84,9 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 - Boards show changes live and open at once on what the reader saw last.
 - The database page lists the boards, where things stand and the last changes.
 
-[unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.3.2...HEAD
+[unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/jamescalam/skill-projects/compare/v1.4.0...v1.4.1
+[1.4.0]: https://github.com/jamescalam/skill-projects/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/jamescalam/skill-projects/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/jamescalam/skill-projects/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/jamescalam/skill-projects/compare/v1.2.0...v1.3.0
