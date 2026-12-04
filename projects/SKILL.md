@@ -84,6 +84,13 @@ characters. Then run `check` (below) and say what it found.
 **Add tasks later** the same way: `node <folder>/assets/projects.js add <database @owner/slug or link> --tasks
 more.json`. It takes their keys in one guarded claim, so two agents adding at once never share a key.
 
+**Triggers:** `new` also saves the project's two default triggers on the database: **a GitHub PR that names a task
+links to it**, and **its merge moves the task to Done**. They run on their own, for repos with Spacesheep's GitHub App,
+when the database's owner or the person who saved them has GitHub connected; the board's Triggers tab shows them,
+marked Default, to switch off or change. A project made before them: `projects.js triggers <database>` saves them once
+(one someone deleted stays deleted). Without a shell, `create_automation_rule` on the database with each of the two
+from the top of `assets/projects.js`.
+
 **Archive** finished work: `projects.js archive <database> [--before YYYY-MM-DD]` moves done and dropped tasks off the
 boards into the `archive` collection. **Check** a project: `projects.js check <database>` counts tasks per state and
 lists anything that points at nothing (a parent, a blocker or a label), repeated keys, a counter behind the keys, and
@@ -120,7 +127,7 @@ id. `check` says when this is needed. Until then a board says a file didn't uplo
 - Moving a task between columns sets `state`, and `rank` to text that sorts between its new neighbours.
 - Done means the `done_when` evidence exists: link it in `links` before setting `state` to `done`. A link may be a
   bare URL; for a PR write `{"url", "title", "state"}`, and set `state` to `merged` when it merges. Name the task's key
-  in the PR (title, branch or description) instead, and a repo with Spacesheep's GitHub App does both, and the Done.
+  in the PR (title, branch or a `Fixes <key>` line) instead, and the default triggers do both, and the Done.
 - Keep the database page's `spacesheep:records` meta on every publish of it: a publish without it makes the
   collections private again, and every board goes blank.
 

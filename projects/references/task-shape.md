@@ -57,7 +57,7 @@ A link is a URL, or an object when there's more to say. Boards list them under t
 (`skill-projects #12`, a space's name, a page's host) unless it has a `title`, and show a pull request's or issue's
 `state` (`open`, `merged`, `closed`, `draft`) as its icon's colour. A PR whose title, branch or description names a
 task's key (or its `source.ref`) is linked to that task with its title and state, kept up to date, and its merge moves
-the task to Done: on its own, when the repo has Spacesheep's GitHub App and the board's owner has GitHub connected.
+the task to Done, by the project's two default triggers (SKILL.md, Triggers), when the repo has Spacesheep's GitHub App.
 Elsewhere, set `title` and `state` when you add a PR, and update `state` when it changes.
 
 ```json
