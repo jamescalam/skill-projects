@@ -7,6 +7,14 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+### Changed
+
+- A new project saves two default triggers, "a GitHub PR that names a task → link it" and "a PR merges → move its task to Done", in place of Spacesheep's built-in PR path. They show in the Triggers tab to switch off or change.
+
+### Added
+
+- `projects.js triggers <database>` saves them on a project made before.
+
 ## [1.4.1] - 2026-12-04
 
 ### Changed

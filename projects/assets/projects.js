@@ -18,6 +18,10 @@
 //       More tasks: takes their keys in one guarded claim, then makes them side by side.
 //   node projects.js archive <database> [--before YYYY-MM-DD]
 //       Moves done and dropped tasks (last changed before that day, if given) out of the boards, into the archive.
+//   node projects.js triggers <database: @owner/slug or link>
+//       Saves the project's two default triggers on a project made before they came (new saves them itself):
+//       a PR that names a task links to it, and its merge moves the task to Done. A trigger saved once stays as
+//       the person left it: one they changed keeps its changes, one they deleted isn't saved again.
 //   node projects.js check <database>
 //       What's in it, and anything that points at nothing: counts per state, unknown parents, blockers and labels,
 //       repeated keys, a counter behind the keys, boards that can't write. Prints JSON; exits 1 when something's wrong.
@@ -102,6 +106,23 @@ function bridge() {
     try { return JSON.parse(text); } catch { return { text }; }
   }
   return { call, close: () => p.stdin.end() };
+}
+
+// --- Default triggers ---
+// Saved on the database space when a project is made, as the person running this. Spacesheep runs them when GitHub
+// says a pull request opened, changed or merged, for repos its GitHub App is installed on, when the database's owner
+// or the person who saved them has GitHub connected. They are ordinary triggers: the board's Triggers tab shows them,
+// marked Default, to switch off or change. `default_key` makes saving one twice save it once.
+const DEFAULT_TRIGGERS = [
+  { default_key: "pr-link", name: "When a GitHub PR names a task → link it",
+    event: "pr.changed", where: { names: "tasks", key: "key, source.ref" }, action: "record.add", params: { collection: "tasks", field: "links" } },
+  { default_key: "pr-done", name: "When a GitHub PR merges → move its task to Done",
+    event: "pr.merged", where: { names: "tasks", key: "key, source.ref" }, action: "record.set", params: { collection: "tasks", field: "state", value: "done" } },
+];
+// Each trigger, or why it wasn't saved. A failure never stops the rest of a build: the project works without them.
+function saveTriggers(ss, space) {
+  return all(DEFAULT_TRIGGERS.map((t) => ss.call("create_automation_rule", { space, ...t, on: true })
+    .then((r) => ({ key: t.default_key, saved: !!(r && r.created) }), (e) => ({ key: t.default_key, error: String(e.message || e).slice(0, 200) }))));
 }
 
 // --- Shapes ---
@@ -298,10 +319,24 @@ async function newProject() {
     write(() => ss.call("create_record", { space_id: db.id, collection: "settings", data: { key, name, next: planAll.next, home: db.url, boards: spaces.map((sp, i) => ({ name: boards[i], url: sp.url })), ...(sprints.length ? { sprints } : {}) } })),
     all(["tasks", "labels", "settings", "files"].map((c) => ss.call("update_collection", { space_id: db.id, collection: c, writers_ids: spaces.map((sp) => sp.id), ...(flags.show ? { readers_ids: spaces.map((sp) => sp.id) } : {}) }))),
   ]).then(() => log("settings, boards allowed to write")));
-  const [db, spaces] = await Promise.all([dbP, boardsP, tasksP, restP]);
+  const triggersP = dbP.then((db) => saveTriggers(ss, db.id)).then((t) => { log(`${t.filter((x) => !x.error).length} default trigger(s)`); return t; });
+  const [db, spaces, , , triggers] = await Promise.all([dbP, boardsP, tasksP, restP, triggersP]);
   ss.close();
   process.stdout.write(JSON.stringify({ project: name, key, database: { name: db.name, url: db.url }, boards: spaces.map((sp, i) => ({ name: boards[i], url: sp.url })), labels: labels.length, tasks: tasks.length,
-    archived: planAll.records.filter(archived).length, ...(planAll.cut.length ? { bodies_cut_at_10000: planAll.cut } : {}), ms: ms() }, null, 2) + "\n");
+    archived: planAll.records.filter(archived).length, triggers: triggers.filter((t) => !t.error).length,
+    ...(triggers.some((t) => t.error) ? { triggers_failed: triggers.filter((t) => t.error) } : {}),
+    ...(planAll.cut.length ? { bodies_cut_at_10000: planAll.cut } : {}), ms: ms() }, null, 2) + "\n");
+}
+
+async function addTriggers() {
+  const space = dbArg(rest[0]);
+  const ss = bridge();
+  const settings = await listAll(ss, space, "settings");
+  if (!settings.length) { ss.close(); die(`${space} has no settings record: is it a Projects database?`); }
+  const t = await saveTriggers(ss, space);
+  ss.close();
+  process.stdout.write(JSON.stringify({ triggers: t, ms: ms() }, null, 2) + "\n");
+  if (t.some((x) => x.error)) process.exitCode = 1;
 }
 
 async function addTasks() {
@@ -385,6 +420,6 @@ async function checkProject() {
   if (problems.length) process.exitCode = 1;
 }
 
-const run = { new: newProject, add: addTasks, archive: archiveTasks, check: checkProject }[cmd];
-if (!run) die("commands: new, add, archive, check (see the top of this file)");
+const run = { new: newProject, add: addTasks, archive: archiveTasks, triggers: addTriggers, check: checkProject }[cmd];
+if (!run) die("commands: new, add, archive, triggers, check (see the top of this file)");
 run().catch((e) => { process.stderr.write(`projects.js ${cmd}: ${e.message}\n`); process.exit(1); });
