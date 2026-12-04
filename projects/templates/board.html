@@ -6,14 +6,15 @@
 <title>{{TITLE}}</title>
 <!-- The Projects skill's board (Quiet Ledger). Replace {{SOURCE}} with the database space, @owner/slug, and
      {{TITLE}} with the board's name. The board reads and writes the database's records through the viewer;
-     the database's owner lists this space as a writer of tasks and settings (update_collection). -->
-<meta name="ss-records" content="{{SOURCE}}/tasks {{SOURCE}}/labels {{SOURCE}}/settings">
+     the database's owner lists this space as a writer of tasks, labels, settings and files (update_collection). -->
+<meta name="ss-records" content="{{SOURCE}}/tasks {{SOURCE}}/labels {{SOURCE}}/settings {{SOURCE}}/files">
 <style>
 :root{--ground:#fbfbfa;--ink:#1b1b1d;--surface:#fff;--accent:#4f46e5;--on-accent:#fff;--muted:#5f6068;--rule:#e6e6e3;--radius:6px;
   --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --st-backlog:#8a8f98;--st-todo:#5f6068;--st-in_progress:#b07d04;--st-in_review:#16a34a;--st-done:#3a3b42;--st-dropped:#8a8f98;
   --urgent:#b91c1c;--blocked:#b45309;--ic-ink:#3a3b42;--ic-off:#c9cad0;--ic-muted:#8a8f98;
   --epic-1:#0072B2;--epic-2:#009E73;--epic-3:#D55E00;--epic-4:#CC79A7;
+  --gh-open:#1a7f37;--gh-merged:#8250df;--gh-closed:#cf222e;
   --av-1:#9d174d;--av-2:#0e7490;--av-3:#475569;--av-4:#7c3aed;--av-5:#15803d;--av-6:#4d7c0f}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.4 var(--font)}
@@ -61,7 +62,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ref-hit{border-color:var(--blocked)!important;box-shadow:0 0 0 1px var(--blocked)}
 .none{margin:4px 2px;font-size:13px;color:var(--muted)}
 .note:empty{margin:0}
-.note.bad{color:#b91c1c}
+.note.bad,.lk-err{color:#b91c1c}
+.lk-err{margin:0 0 8px;font-size:13px}
+.lk-err:empty{display:none}
+.notice{position:fixed;left:16px;bottom:16px;z-index:6;display:flex;align-items:center;gap:8px;max-width:min(440px,calc(100vw - 32px));padding:8px 8px 8px 12px;background:var(--surface);border:1px solid var(--rule);border-radius:8px;box-shadow:0 10px 28px rgba(17,17,26,.16);font-size:14px}
+.notice[hidden]{display:none}
+.notice p{margin:0;flex:1;min-width:0}
+.notice .x{border:0;background:none;font-size:18px;min-width:32px;min-height:32px;cursor:pointer;color:var(--muted)}
 .wrap{container-type:inline-size}
 .split{display:grid;grid-template-columns:1fr}
 .split.open{grid-template-columns:1fr}
@@ -76,7 +83,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .card.land{box-shadow:0 -6px 0 -3px var(--accent)}
 .card{background:var(--surface);user-select:none;border:1px solid var(--rule);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px;width:100%;text-align:left;cursor:pointer;min-height:44px;display:block;line-height:1.4}
 .card[aria-current="true"]{border-color:var(--accent)}
-.card:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.lk-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .card.fresh{animation:fresh 1.2s ease-out}
 @keyframes fresh{from{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}to{box-shadow:none}}
 .ref{font-size:13px;color:var(--muted);display:block}
@@ -173,10 +180,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .panel-head .grow{flex:1}
 .panel .title{font-size:20px;line-height:1.3;font-weight:600;width:100%;border:1px solid transparent;border-radius:4px;padding:2px 4px;margin:4px 0 0 -5px;background:none;resize:none;overflow:hidden;display:block;min-height:0}
 .panel .title:hover,.panel .title:focus{border-color:var(--rule)}
-.props{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:12px 0;font-size:14px;align-items:center}
-.props dt{color:var(--muted)}
-.props dd{margin:0}
-.props input,.props select{width:100%;border:1px solid var(--rule);border-radius:4px;padding:4px 6px;background:var(--ground);min-height:32px}
+.props{display:grid;grid-template-columns:88px minmax(0,1fr);gap:2px 12px;margin:6px 0 0;font-size:14px;align-items:start}
+.props dt{color:var(--muted);font-size:13px;min-height:32px;display:flex;align-items:center}
+.props dd{margin:0;min-width:0}
 .dot{flex:none}
 .panel textarea{width:100%;min-height:160px;border:1px solid var(--rule);border-radius:4px;padding:8px;background:var(--ground);line-height:1.5}
 .meta{font-size:13px;color:var(--muted);margin:8px 0 0}
@@ -226,11 +232,61 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
 .stack>*+*{margin-left:-6px}
 .dot.big{width:14px;height:14px}
 .said{margin:0 0 12px 2px;font-size:13px;color:var(--muted)}
-.panel textarea.body{min-height:300px;margin-top:4px}
+.panel textarea.body{min-height:calc(4.5em + 18px);margin-top:4px;resize:none;overflow:hidden}
 .more{margin-top:14px;font-size:14px}
 .more summary{cursor:pointer;color:var(--muted);min-height:32px;display:flex;align-items:center}
-.mbtn{display:flex;gap:6px;align-items:center;width:100%;min-height:32px;border:1px solid var(--rule);border-radius:4px;padding:4px 6px;background:var(--ground);text-align:left;cursor:pointer}
-.mbtn .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The fold's fields read as values, not boxes: a task it names is its status, key and title; a person, their avatar;
+   an empty one a faint None. A value opens its menu; a task opens in the panel. */
+.mbtn,.ref{display:flex;gap:6px;align-items:center;max-width:100%;min-height:32px;border:0;border-radius:6px;padding:0 6px;margin-left:-6px;background:none;font-size:14px;text-align:left;cursor:pointer}
+.mbtn:hover,.ref:hover,.mbtn.open{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.mbtn[data-empty]{color:var(--muted)}
+.mbtn .t,.ref .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ref .k{flex:none;font-variant-numeric:tabular-nums}
+.ref .t{color:var(--muted)}
+.refs{display:flex;flex-direction:column;align-items:flex-start}
+.ppl{display:flex;flex-wrap:wrap;column-gap:4px}
+.props .none{display:flex;align-items:center;min-height:32px;color:var(--muted)}
+@media (pointer:coarse){.props dt,.mbtn,.ref{min-height:44px}}
+/* Links (PROJ-44): under the description, one row per link or file: its icon, title and where it lives. A pull
+   request's or issue's state is its icon's colour (and a word in its second line), so the titles lead. */
+.lk-h{display:flex;align-items:center;gap:6px}
+.lk-h .n{font-weight:400}
+.lk-h .grow{flex:1}
+.lk-add,.lk-x{flex:none;display:inline-grid;place-items:center;width:32px;height:32px;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer;font-size:18px;line-height:1}
+.lk-add:hover,.lk-x:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+.lk-rows{list-style:none;margin:0 -8px;padding:0}
+.lk-rows li{display:flex;align-items:center;border-radius:8px}
+.lk-rows li:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.lk-row{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 8px;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;text-decoration:none;cursor:pointer}
+.lk-ic{flex:none;width:28px;height:28px;display:inline-grid;place-items:center;border:1px solid var(--rule);border-radius:6px;background:var(--ground);color:var(--ic-ink)}
+.lk-ic .emo{font-size:16px;line-height:1}
+.lk-ic .ft{font-size:10px;font-weight:700;letter-spacing:.02em}
+.lk-ic.gh-open{color:var(--gh-open)}.lk-ic.gh-merged,.lk-ic.gh-done{color:var(--gh-merged)}.lk-ic.gh-closed{color:var(--gh-closed)}.lk-ic.gh-draft{color:var(--ic-muted)}
+.lk-main{flex:1;min-width:0;width:0;display:flex;flex-direction:column;line-height:1.35}
+.lk-t,.lk-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-t{font-size:14px}
+.lk-sub{font-size:13px;color:var(--muted)}
+.lk-x{opacity:0}
+.lk-rows li:hover .lk-x,.lk-x:focus-visible{opacity:1}
+@media (pointer:coarse){.lk-x{opacity:1;width:44px;height:44px}}
+.lk-empty{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border:1px dashed var(--rule);border-radius:8px;background:none;color:var(--muted);font-size:14px;cursor:pointer}
+.lk-empty:hover{color:var(--ink);border-color:var(--muted)}
+.lk-more{border:0;background:none;color:var(--muted);font-size:13px;min-height:32px;padding:0;cursor:pointer}
+.lk-more:hover{color:var(--ink);text-decoration:underline}
+.sbtn .spn{font-variant-numeric:tabular-nums;min-width:20px;text-align:center}
+.lk-in{display:flex;gap:8px;margin:0 0 8px}
+.lk-in[hidden]{display:none}
+.lk-in input{flex:1;min-width:0;min-height:36px;border:1px solid var(--rule);border-radius:6px;padding:4px 8px;background:var(--ground)}
+.panel.dropping{outline:2px dashed var(--accent);outline-offset:-6px}
+/* The description reads as text, its addresses as names; a click on it, or Return, edits it. */
+.desc-view{cursor:text;font-size:15px;line-height:1.55;overflow-wrap:anywhere;margin-top:4px}
+.desc-view p{margin:0 0 8px}
+.desc-view p.li{position:relative;padding-left:16px}
+.desc-view p.li::before{content:"\2022";position:absolute;left:4px;color:var(--muted)}
+.desc-view code{font:13px ui-monospace,monospace;background:color-mix(in srgb,var(--ink) 6%,transparent);padding:1px 4px;border-radius:4px}
+.desc:not(.edit) textarea.body,.desc.edit .desc-view{display:none}
+.mention{color:var(--ink);text-decoration:underline;text-decoration-color:var(--rule);text-decoration-thickness:2px;text-underline-offset:3px}
+.mention:hover{text-decoration-color:var(--accent)}
 .dd{position:fixed;z-index:5;width:248px;max-width:calc(100vw - 16px);background:var(--surface);border:1px solid var(--rule);border-radius:8px;box-shadow:0 10px 28px rgba(17,17,26,.16);padding:6px;font-size:14px}
 .dd[hidden]{display:none}
 .dd input{width:100%;border:0;border-bottom:1px solid var(--rule);padding:6px 8px 8px;margin-bottom:4px;background:none}
@@ -247,7 +303,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
 @media (pointer:coarse){.dd li{min-height:44px}.dd kbd{display:none}}
 .ro .sbtn{cursor:default}
 .ro .sbtn:hover{background:none}
-.ro .panel .mbtn:disabled{border-color:transparent;background:none;padding-left:0;color:inherit;cursor:default}
+.ro .panel .mbtn:disabled{background:none;color:inherit;cursor:default}
 /* /panel */
 .gate{margin:48px auto;max-width:520px;padding:16px;text-align:center;color:var(--muted)}
 @container (min-width:900px){
@@ -284,6 +340,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
 </div>
 <div class="filters" id="filters" role="region" aria-label="Filters" hidden></div>
 <p class="note" id="note" aria-live="polite"></p>
+<div class="notice" id="notice" role="status" hidden><p></p><button type="button" class="btn" data-notice-open>Open</button><button type="button" class="x" data-notice-x aria-label="Close the notice">×</button></div>
 <div class="wrap">
   <div class="tabs" id="tabs" role="tablist" aria-label="Status"></div>
   <div class="split" id="split">
@@ -300,7 +357,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
 (function () {
   "use strict";
   var SRC = "{{SOURCE}}";
-  var TASKS = SRC + "/tasks", LABELS = SRC + "/labels", SETTINGS = SRC + "/settings";
+  var TASKS = SRC + "/tasks", LABELS = SRC + "/labels", SETTINGS = SRC + "/settings", FILES = SRC + "/files";
   var STATES = [["backlog", "Backlog"], ["todo", "Todo"], ["in_progress", "In progress"], ["in_review", "In review"], ["done", "Done"]];
   // Epics list what's moving first, then what's next, then what's done.
   var STATE_AT = { in_progress: 0, in_review: 1, todo: 2, backlog: 3, done: 4, dropped: 5 };
@@ -327,7 +384,16 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     blocking: '<circle cx="8" cy="8" r="7" fill="var(--blocked)"/><path d="M4.5 8h7" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round"/>',
     reviewer: '<path d="M1 8s2.6-5 7-5 7 5 7 5-2.6 5-7 5-7-5-7-5z" fill="currentColor"/><circle cx="8" cy="8" r="2.4" fill="var(--surface)"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/>',
     label: '<path d="M1.5 2.8c0-.7.6-1.3 1.3-1.3h5l6.7 6.7-6.3 6.3-6.7-6.7z" fill="currentColor"/><circle cx="5" cy="5" r="1.3" fill="var(--surface)"/>',
-    person: '<circle cx="8" cy="5" r="3.2" fill="currentColor"/><path d="M1.8 14.5a6.2 5 0 0 1 12.4 0z" fill="currentColor"/>'
+    person: '<circle cx="8" cy="5" r="3.2" fill="currentColor"/><path d="M1.8 14.5a6.2 5 0 0 1 12.4 0z" fill="currentColor"/>',
+    // A link's kind, in GitHub's shapes; the state colours the icon.
+    "gh-pr": '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="4" cy="3.5" r="1.8"/><circle cx="4" cy="12.5" r="1.8"/><circle cx="12" cy="12.5" r="1.8"/><path d="M4 5.3v5.4M12 10.7V6.5a2 2 0 0 0-2-2H7.5M9 3L7.5 4.5 9 6"/></g>',
+    "gh-merged": '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="4" cy="3.5" r="1.8"/><circle cx="4" cy="12.5" r="1.8"/><circle cx="12" cy="8.5" r="1.8"/><path d="M4 5.3v5.4M4 5.3c0 2.6 2.2 3.2 6.2 3.2"/></g>',
+    "gh-issue": '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="1.6" fill="currentColor"/>',
+    "gh-done": '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.3 8.2l1.8 1.8 3.6-3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    "gh-repo": '<path d="M3 13.5V2.5A1.5 1.5 0 0 1 4.5 1H13v11H4.5A1.5 1.5 0 0 0 3 13.5 1.5 1.5 0 0 0 4.5 15H13v-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+    web: '<g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.3"/><ellipse cx="8" cy="8" rx="2.6" ry="6.3"/><path d="M1.7 8h12.6"/></g>',
+    plus: '<path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    clip: '<path d="M10.5 4.5l-5 5a1.6 1.6 0 0 0 2.3 2.3l5.4-5.4a3 3 0 0 0-4.3-4.3L3.5 7.6a4.3 4.3 0 0 0 6.1 6.1l4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'
   };
   function icon(key, size) { size = size || 14; return '<svg class="ic" width="' + size + '" height="' + size + '" viewBox="0 0 16 16" aria-hidden="true">' + (ICONS[key] || "") + "</svg>"; }
   // A person's colour, the same on every page of the project: one of --av-1 to --av-6.
@@ -766,7 +832,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
 
   // --- The task panel: the strip of field buttons, a line saying it all, the description, the rest folded. ---
   var draft = null, moreOpen = null, moreFor;   // the fold, for task moreFor: null opens it when a field in it is set; true or false once you open or close it (PROJ-35)
-  function field(label, html) { return "<dt>" + esc(label) + "</dt><dd>" + html + "</dd>"; }
+  function field(label, html, empty) { return "<dt>" + esc(label) + "</dt><dd" + (empty ? " data-empty" : "") + ">" + html + "</dd>"; }
   function bare(h) { return who(h).replace(/^@/, ""); }
   function prioName(p) { return (PRIORITIES.filter(function (x) { return x[0] === p; })[0] || [p, "No priority"])[1]; }
   function labelDot(id, size) { return '<span class="dot' + (size ? " big" : "") + '" style="background:' + goodColor(labels[id].data.color) + '"></span>'; }
@@ -774,7 +840,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   function off(html) { return '<span class="off">' + html + "</span>"; }
   // A strip button: its icon (and number), then its name, which slides out on hover, focus and while its menu is open.
   function sbtn(f, key, inner, said, word) {
-    return '<button type="button" class="sbtn" data-m="' + f + '" aria-haspopup="dialog" aria-expanded="false" aria-label="' + esc(MENU[f] + ": " + said + " (" + key + ")") + '" title="' + esc(MENU[f] + ": " + said + " · " + key) + '" tabindex="-1">' +
+    return '<button type="button" class="sbtn" data-m="' + f + '" aria-haspopup="dialog" aria-expanded="false" aria-label="' + esc(MENU[f] + ": " + said + (key ? " (" + key + ")" : "")) + '" title="' + esc(MENU[f] + ": " + said + (key ? " · " + key : "")) + '" tabindex="-1">' +
       inner + '<span class="w" aria-hidden="true">' + esc(word == null ? said : word) + "</span></button>";
   }
   function mbtn(f, inner, text, empty) {
@@ -782,49 +848,155 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   }
   function stripHtml(t) {
     var d = t.data, s = stateOf(t), pr = d.priority || "none", ws = arr(d.assignees).map(who).filter(Boolean), ls = arr(d.labels).filter(function (id) { return labels[id]; });
-    var est = Number(d.estimate) > 0 ? Number(d.estimate) : 0, due = dueText(d.due), pts = est + " point" + (est === 1 ? "" : "s");
-    var sn = stateName(t), pn = prioName(pr), wn = ws.length ? ws.map(bare).join(", ") : "No assignee", ln = ls.map(function (id) { return labels[id].data.name; }).join(", ");
+    var due = dueText(d.due);
+    var sp = String(d.sprint || ""), sn = stateName(t), pn = prioName(pr), wn = ws.length ? ws.map(bare).join(", ") : "No assignee", ln = ls.map(function (id) { return labels[id].data.name; }).join(", ");
     return '<div class="strip" role="toolbar" aria-label="Fields">' +
       sbtn("state", "S", icon("st-" + s, 20), sn) +
       sbtn("priority", "P", icon("pr-" + pr, 20), pn) +
       sbtn("assignees", "A", ws.length ? '<span class="stack">' + ws.slice(0, 3).map(function (h) { return avatar(h, 22); }).join("") + "</span>" : off(icon("person", 20)), wn) +
       sbtn("due", "D", due ? icon("due", 20) : off(icon("due", 20)), due || "No date") +
-      sbtn("estimate", "E", est ? icon("estimate", 20) + '<span class="n">' + esc(est) + "</span>" : off(icon("estimate", 20)), est ? pts : "No estimate", est ? (est === 1 ? "point" : "points") : null) +
+      sbtn("sprint", "", sp ? '<span class="spn">' + esc((/(\d+)\s*$/.exec(sp) || [, sp.slice(0, 3)])[1]) + "</span>" : off(icon("sprint", 20)), sp || "No sprint") +
       sbtn("labels", "L", ls.length ? '<span class="stack">' + ls.slice(0, 3).map(function (id) { return labelDot(id, 1); }).join("") + "</span>" : off(icon("label", 20)), ln || "No labels") +
-      '</div><p class="said">' + esc([sn, pn, wn].concat(due ? ["Due " + due] : [], est ? [pts] : [], ln ? [ln] : []).join(" · ")) + "</p>";
+      '</div><p class="said">' + esc([sn, pn, wn].concat(due ? ["Due " + due] : [], ln ? [ln] : []).join(" · ")) + "</p>";
+  }
+  // --- Links (PROJ-44): an entry is a URL, or {url, title, state, emoji} when an agent knows more, or a file kept in the
+  //     database's files collection, {file: [its parts' record ids], name, type, size}. The kind comes from the URL. ---
+  var linksAll = false;   // a task shows its first 3 links until Show more
+  // What a full task turned away, kept with that task (its id, or "draft") and said under its Links until its next add.
+  // When that task's panel isn't open, one notice on the board names it, until it's closed or the task is opened.
+  var fullBy = {}, lkSaid = "", noticeFor = null;
+  function names(xs) { var ns = xs.map(function (x) { return linkInfo(x).title; }); return ns.join(", ") + (ns.length > 1 ? " weren't" : " wasn't"); }
+  function fullLine(xs) { return names(xs) + " added: a task holds 20 links. Remove one first."; }
+  function shownKey() { return drafting ? "draft" : openId; }
+  function setFull(id, xs) {
+    var k = id || "draft"; fullBy[k] = fullLine(xs);
+    if (k === shownKey()) {
+      // In place: a redraw would replace a field being typed in (the description) and lose its caret.
+      var le = $("panel").querySelector(".lk-err");
+      if (le) { lkSaid = k + "|" + fullBy[k]; le.textContent = fullBy[k]; } else if (!editing()) drawPanel();
+      return;
+    }
+    var t = tasks[id]; if (!t) return;
+    noticeFor = id; var n = $("notice");
+    n.querySelector("p").textContent = names(xs) + " added to " + (keyOf(t) || "its task") + ": the task is full.";
+    n.querySelector("[data-notice-open]").setAttribute("aria-label", "Open " + (keyOf(t) || "the task"));
+    n.hidden = false;
+  }
+  function hideNotice() { noticeFor = null; $("notice").hidden = true; }
+  var GH_STATE = { open: "Open", merged: "Merged", closed: "Closed", draft: "Draft" }, CHUNK = 23000, FILE_MAX = 2097152;
+  function linkOf(x) { return typeof x === "string" ? { url: x } : x && typeof x === "object" ? x : {}; }
+  function webUrl(u) { try { var x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x : null; } catch (e) { return null; } }
+  function words(s) { s = String(s || "").replace(/[-_]+/g, " ").trim(); return s ? s[0].toUpperCase() + s.slice(1) : ""; }
+  function sizeText(n) { n = num(n); return n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
+  function linkInfo(x) {
+    x = linkOf(x);
+    var st = GH_STATE[String(x.state || "").toLowerCase()] ? String(x.state).toLowerCase() : "", title = String(x.title || "");
+    if (Array.isArray(x.file)) {
+      var nm = String(x.name || "file"), ext = nm.indexOf(".") > 0 ? nm.split(".").pop().slice(0, 4).toUpperCase() : "FILE", ty = String(x.type || "");
+      return { file: true, ext: ext, title: nm, sub: (/^image\//.test(ty) ? ext + " image" : ty === "application/pdf" ? "PDF" : ext === "FILE" ? "File" : ext + " file") + " · " + sizeText(x.size) };
+    }
+    var u = webUrl(x.url);
+    if (!u) return { title: title || String(x.url || "Link"), sub: "", ic: icon("web", 16) };
+    var host = u.hostname.replace(/^www\./, ""), p = u.pathname.split("/").filter(Boolean), out = { href: u.href, title: title, sub: host, ic: icon("web", 16) };
+    if (host === "github.com" && p.length >= 2) {
+      if ((p[2] === "pull" || p[2] === "issues") && /^\d+$/.test(p[3] || "")) {
+        var pr = p[2] === "pull";
+        out.short = p[1] + " #" + p[3]; out.title = title || (pr ? "Pull request #" : "Issue #") + p[3];
+        out.sub = p[1] + (pr ? " #" : " issue #") + p[3] + (st ? " · " + GH_STATE[st] : "");
+        out.ic = icon(pr ? (st === "merged" ? "gh-merged" : "gh-pr") : (st === "closed" || st === "merged" ? "gh-done" : "gh-issue"), 16);
+        out.cls = !st ? "" : pr ? "gh-" + st : st === "open" ? "gh-open" : "gh-done";
+      } else if (p.length === 2) { out.short = out.title = title || p[0] + "/" + p[1]; out.sub = "GitHub repository"; out.ic = icon("gh-repo", 16); }
+    } else if (/(^|\.)(spacesheep|stagesheep)\.dev$/.test(host) && /^@./.test(p[0] || "") && p[1]) {
+      out.title = title || words(p[1]); out.sub = "Space · " + host + "/" + p[0]; out.emoji = String(x.emoji || "\ud83d\udcc4");
+    }
+    out.title = out.title || (p.length ? p.slice(-2).map(function (s) { try { return decodeURIComponent(s); } catch (e) { return s; } }).join("/") : host);
+    return out;
+  }
+  function linkRow(x, i) {
+    var k = linkInfo(x), main = '<span class="lk-ic ' + (k.cls || "") + '" aria-hidden="true">' + (k.emoji ? '<span class="emo">' + esc(k.emoji) + "</span>" : k.file ? '<b class="ft">' + esc(k.ext) + "</b>" : k.ic) + "</span>" +
+      '<span class="lk-main"><span class="lk-t">' + esc(k.title) + '</span><span class="lk-sub">' + esc(k.sub) + "</span></span>";
+    return "<li>" + (k.file ? '<button type="button" class="lk-row" data-file="' + i + '" title="Download ' + esc(k.title) + '">' + main + "</button>" :
+      k.href ? '<a class="lk-row" href="' + esc(k.href) + '" target="_blank" rel="noopener noreferrer">' + main + "</a>" : '<span class="lk-row">' + main + "</span>") +
+      (ro ? "" : '<button type="button" class="lk-x" data-unlink="' + i + '" aria-label="Remove ' + esc(k.title) + '" title="Remove">\u00d7</button>') + "</li>";
+  }
+  function linksHtml(d, lkFull, lkNow) {
+    var ls = arr(d.links);
+    if (ro && !ls.length) return "";
+    return '<section class="lk" aria-label="Links"><h3 class="lk-h">Links' + (ls.length ? ' <span class="n">' + ls.length + "</span>" : "") + '<span class="grow"></span>' +
+      (ro ? "" : '<button type="button" class="lk-add" data-lk-add aria-describedby="lk-err" aria-label="Add a link or file" title="Add a link or file · or paste or drop one on the task">' + icon("plus", 16) + "</button>") + "</h3>" + (ro ? "" : '<p class="lk-err" id="lk-err" aria-live="polite">' + (lkNow === lkSaid ? esc(lkFull) : "") + "</p>") +
+      (ro ? "" : '<div class="lk-in" hidden><input type="url" data-lk-in placeholder="Paste a link, then Return" aria-label="Link to add"><button type="button" class="btn" data-lk-file>Choose a file</button><input type="file" data-lk-pick multiple hidden></div>') +
+      (ls.length ? '<ul class="lk-rows">' + ls.map(linkRow).slice(0, linksAll ? 20 : 3).join("") + "</ul>" + (ls.length > 3 ? '<button type="button" class="lk-more" data-lk-more aria-expanded="' + linksAll + '">' + (linksAll ? "Show fewer" : "Show " + (ls.length - 3) + " more") + "</button>" : "") : '<button type="button" class="lk-empty" data-lk-add aria-describedby="lk-err">' + icon("clip", 16) + (matchMedia("(pointer: coarse)").matches ? "Paste a link or add a file" : "Paste a link or drop a file") + "</button>") + "</section>";
+  }
+  // The description as text: a line is a paragraph (- for a point, # for a heading), **bold** and `code` kept, and an
+  // address shown as the name of what it points at, its title when the task's Links know it.
+  var URL_RE = /\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)|https?:\/\/[^\s<>()"']*[^\s<>()"'.,;:!?]/g;
+  function marks(h) { return h.replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>").replace(/`([^`\n]+)`/g, "<code>$1</code>"); }
+  function mention(url, label, ls) {
+    var hit = ls.map(linkOf).filter(function (x) { return x.url === url; })[0], k = linkInfo(hit || url);
+    if (!k.href) return esc(label || url);
+    return '<a class="mention" href="' + esc(k.href) + '" target="_blank" rel="noopener noreferrer">' + (!label && k.emoji ? '<span aria-hidden="true">' + esc(k.emoji) + "</span> " : "") + esc(label || (hit && hit.title) || k.short || k.title) + "</a>";
+  }
+  function inline(s, ls) {
+    var out = "", at = 0;
+    s.replace(URL_RE, function (m, label, href, i) { out += marks(esc(s.slice(at, i))) + mention(href || m, label, ls); at = i + m.length; return m; });
+    return out + marks(esc(s.slice(at)));
+  }
+  function bodyHtml(body, ls) {
+    return String(body || "").split("\n").map(function (l) {
+      l = l.trim(); if (!l) return "";
+      var h = /^#{1,4}\s/.test(l), li = /^[-*]\s/.test(l), t = inline(l.replace(/^(#{1,4}|[-*])\s+/, ""), ls);
+      return h ? "<p><b>" + t + "</b></p>" : "<p" + (li ? ' class="li"' : "") + ">" + t + "</p>";
+    }).join("");
+  }
+  function refs(keys) {
+    return '<span class="refs">' + keys.map(function (k) { var o = byKey(k); return '<button type="button" class="ref" data-goto="' + esc(k) + '" title="Open ' + esc(k) + '">' + (o ? icon("st-" + stateOf(o), 14) : off(icon("st-backlog", 14))) + '<span class="k">' + esc(k) + '</span><span class="t">' + esc(o ? o.data.title || "" : "Not on this board") + "</span></button>"; }).join("") + "</span>";
   }
   function drawPanel() {
     var p = $("panel"), had = p.contains(document.activeElement) && document.activeElement.getAttribute("data-m");
     if (!openId && !drafting) { p.innerHTML = ""; return; }
     var t = drafting ? { id: null, data: draft } : tasks[openId];
     if (!t) { openId = null; p.innerHTML = ""; draw(); return; }
-    var d = t.data, up = byKey(String(d.parent || "")), rs = arr(d.reviewers).map(who).filter(Boolean);
-    if (moreFor !== openId) { moreFor = openId; moreOpen = null; }
-    var blk = drafting ? [] : blocks(t), foldOpen = moreOpen != null ? moreOpen : !!(up || d.sprint || arr(d.blocked_by).length || rs.length || blk.length), kids = drafting ? [] : sorted(kidsOf(t).slice()).sort(function (a, b) { return STATE_AT[stateOf(a)] - STATE_AT[stateOf(b)]; });
+    var d = t.data, up = byKey(String(d.parent || "")), rs = arr(d.reviewers).map(who).filter(Boolean), bl = arr(d.blocked_by).map(String).filter(Boolean), est = Number(d.estimate) > 0 ? Number(d.estimate) : 0;
+    if (moreFor !== openId) { moreFor = openId; moreOpen = null; linksAll = false; }
+    if (noticeFor && noticeFor === openId) hideNotice();
+    var lkFull = fullBy[shownKey()] || "", lkNow = shownKey() + "|" + lkFull;
+    var blk = drafting ? [] : blocks(t), foldOpen = moreOpen != null ? moreOpen : !!(up || est || bl.length || rs.length || blk.length), kids = drafting ? [] : sorted(kidsOf(t).slice()).sort(function (a, b) { return STATE_AT[stateOf(a)] - STATE_AT[stateOf(b)]; });
     p.innerHTML =
       '<div class="panel-head"><div class="grow"><span class="ref">' + esc(drafting ? "New task" : (keyOf(t) || "Task")) + (settings && settings.data.name && settings.data.name !== document.querySelector(".top h1").textContent.trim() ? " · " + esc(settings.data.name) : "") + "</span>" +
       '<textarea class="title" data-f="title" maxlength="200" rows="1" placeholder="Task title" aria-label="Title">' + esc(d.title || "") + "</textarea></div>" +
       '<button type="button" class="x" id="close" aria-label="Close the task">×</button></div>' +
       stripHtml(t) +
-      '<textarea class="body" data-f="body" maxlength="10000" placeholder="What done means, and anything else worth knowing" aria-label="Description">' + esc(d.body || "") + "</textarea>" +
-      '<details class="more"' + (foldOpen ? " open" : "") + '><summary>Epic, sprint, blocked by, reviewers</summary><dl class="props">' +
-      field("Epic", mbtn("parent", panelEpicIcon(up, 16), up ? up.data.title || keyOf(up) : "None", !up)) +
-      field("Sprint", '<input data-f="sprint" list="sprints" maxlength="80" placeholder="None" value="' + esc(d.sprint || "") + '"><datalist id="sprints">' + sprints().map(function (x) { return '<option value="' + esc(x.name) + '">'; }).join("") + "</datalist>") +
-      field("Blocked by", '<input data-f="blocked_by" placeholder="' + esc(((settings && settings.data.key) || "TASK") + "-3, " + ((settings && settings.data.key) || "TASK") + "-7") + '" value="' + esc(arr(d.blocked_by).join(", ")) + '">') +
-      (blk.length ? field("Blocks", esc(blk.map(keyOf).join(", "))) : "") +
-      field("Reviewers", mbtn("reviewers", rs.length ? '<span class="stack">' + rs.slice(0, 3).map(function (h) { return avatar(h, 18); }).join("") + "</span>" : off(icon("reviewer", 16)), rs.length ? rs.map(bare).join(", ") : "None", !rs.length)) +
+      '<div class="desc' + (d.body ? "" : " edit") + '"><div class="desc-view"' + (ro ? "" : ' tabindex="0" aria-label="Description: click or press Return to edit"') + ">" + bodyHtml(d.body, arr(d.links)) + "</div>" +
+      '<textarea class="body" data-f="body" maxlength="10000" placeholder="What done means, and anything else worth knowing" aria-label="Description">' + esc(d.body || "") + "</textarea></div>" +
+      linksHtml(d, lkFull, lkNow) +
+      '<details class="more"' + (foldOpen ? " open" : "") + '><summary>Epic, estimate, blocked by, blocks, reviewers</summary><dl class="props">' +
+      field("Epic", mbtn("parent", panelEpicIcon(up, 16), up ? up.data.title || keyOf(up) : "None", !up), !up) +
+      field("Estimate", mbtn("estimate", est ? icon("estimate", 16) : off(icon("estimate", 16)), est ? est + " point" + (est === 1 ? "" : "s") : "None", !est), !est) +
+      field("Blocked by", bl.length ? refs(bl) + (ro ? "" : '<button type="button" class="mbtn" data-m="blocked_by" aria-haspopup="dialog" aria-expanded="false" aria-label="Blocked by: change" title="Change blocked by">' + icon("plus", 14) + "</button>") : mbtn("blocked_by", off(icon("blocked", 16)), "None", true), !bl.length) +
+      field("Blocks", blk.length ? refs(blk.map(keyOf)) : '<span class="none">None</span>', !blk.length) +
+      field("Reviewers", rs.length ? '<span class="ppl">' + rs.map(function (h) { return mbtn("reviewers", avatar(h, 18), bare(h)); }).join("") + "</span>" : mbtn("reviewers", off(icon("reviewer", 16)), "None", true), !rs.length) +
       (src(t).ref || src(t).url ? field("Imported from", /^https:\/\//.test(String(src(t).url || "")) ? '<a href="' + esc(src(t).url) + '" target="_blank" rel="noopener">' + esc(src(t).ref || src(t).url) + "</a>" : esc(src(t).ref)) : "") +
       "</dl></details>" +
       (kids.length ? "<h3>Tasks in this epic · " + progress(t).done + " of " + kids.length + ' done</h3><ul class="kids">' + kids.map(function (k) { return '<li><button type="button" data-kid="' + esc(k.id) + '"><span class="t">' + esc(k.data.title || "Untitled") + '</span><span class="n">' + esc(stateName(k)) + "</span></button></li>"; }).join("") + "</ul>" : "") +
       (drafting ? '<p><button type="button" class="btn primary" id="create">Create task</button></p>' :
         '<p class="meta">Created ' + esc(dateText(src(t).created_at || t.created)) + (src(t).author ? " by " + esc(src(t).author) : t.author && (t.author.handle || t.author.name) ? " by " + esc(t.author.handle ? handle(t.author.handle) : t.author.name) : "") + " · Last updated " + esc(dateText(t.updated)) + "</p>");
     var ti = p.querySelector("textarea.title");
-    var fit = function () { ti.style.height = "auto"; ti.style.height = ti.scrollHeight + "px"; };
-    fit(); ti.addEventListener("input", fit);
+    var fit = function (el) { el = el.target || el; el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; };
+    fit(ti); ti.addEventListener("input", fit);
     ti.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); if (drafting) createTask(); else ti.blur(); } });
     p.querySelector(".sbtn").tabIndex = 0;
+    var desc = p.querySelector(".desc"), dv = desc.querySelector(".desc-view"), ta = desc.querySelector("textarea");
+    ta.addEventListener("input", fit);
+    if (!ro) {
+      var edit = function () { desc.classList.add("edit"); fit(ta); ta.focus(); };
+      dv.addEventListener("click", function (e) { if (!e.target.closest("a") && !String(getSelection())) edit(); });
+      dv.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target === dv) { e.preventDefault(); edit(); } });
+      ta.addEventListener("blur", function () { if (ta.value.trim()) { dv.innerHTML = bodyHtml(ta.value, arr(t.data.links)); desc.classList.remove("edit"); } });
+    }
     p.querySelector(".more").addEventListener("toggle", function () { if (this.isConnected) moreOpen = this.open; });
     markOpen();
+    // A new line is put in after the panel is drawn, so the live region announces it once.
+    var le = p.querySelector(".lk-err"); if (le && lkNow !== lkSaid) { lkSaid = lkNow; setTimeout(function () { if (le.isConnected && lkSaid === lkNow) le.textContent = lkFull; }, 50); }
     if (had && p.querySelector('[data-m="' + had + '"]')) p.querySelector('[data-m="' + had + '"]').focus();
     if (ro) showOnly(p);
     $("close").onclick = closePanel;
@@ -838,20 +1010,65 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   function showOnly(p) {
     p.querySelectorAll("[data-f],.mbtn").forEach(function (el) { el.disabled = true; });
     p.querySelectorAll(".sbtn").forEach(function (el) { el.setAttribute("aria-disabled", "true"); el.removeAttribute("aria-haspopup"); });
-    p.querySelectorAll(".props dd").forEach(function (dd) {
-      var el = dd.querySelector("[data-f],.mbtn"), has = !el || (el.classList.contains("mbtn") ? !el.hasAttribute("data-empty") : !!el.value);
-      if (!has) { dd.hidden = true; dd.previousElementSibling.hidden = true; }
-    });
+    p.querySelectorAll(".props dd[data-empty]").forEach(function (dd) { dd.hidden = true; dd.previousElementSibling.hidden = true; });
     var m = p.querySelector(".more"); if (!m.querySelector(".props dd:not([hidden])")) m.hidden = true;
-    var b = p.querySelector('[data-f="body"]');
-    if (b.value) b.style.height = b.scrollHeight + "px"; else b.hidden = true;
+    p.querySelector('[data-f="body"]').hidden = true;
+  }
+
+  // Links in: a pasted or typed address, a dropped, pasted or chosen file. A file goes to the database's files collection
+  // in parts of 23,000 bytes (a record holds 32 KB), and the task keeps their record ids; 2 MB at most.
+  function linksTarget(id, d) { return id ? tasks[id] : drafting && draft === d && draft ? { data: draft } : null; }
+  function addLinks(id, list, d) {
+    var t = linksTarget(id, d); if (!t || ro) return false;
+    var have = arr(t.data.links), urls = have.map(function (x) { return linkOf(x).url; });
+    list = list.filter(function (x) { return x.file || urls.indexOf(x.url) < 0; }).map(function (x) { return x.file ? x : x.url; });
+    if (!list.length) return;
+    if (have.length + list.length > 20) { setFull(id, list.slice(20 - have.length)); return false; }
+    delete fullBy[id || "draft"]; if (noticeFor === id) hideNotice();
+    var a = document.activeElement; if (a && a.matches && a.matches("[data-lk-in]")) a.blur();
+    if (id) save(id, { linkEdit: { add: list, drop: [] } }); else setField(null, "links", have.concat(list));
+    return true;
+  }
+  function addFile(f) {
+    var id = drafting ? null : openId, d = drafting ? draft : null, t = linksTarget(id, d);
+    if (ro || !f || !t) return;
+    if (arr(t.data.links).length >= 20) { setFull(id, [{ file: [], name: f.name }]); return; }
+    delete fullBy[id || "draft"];
+    if (f.size > FILE_MAX) { note(f.name + " is over 2 MB: put it somewhere else and add its link.", true); return; }
+    note("Adding " + f.name + "\u2026");
+    var ids = [], name = String(f.name || "file").slice(0, 200);
+    f.arrayBuffer().then(function (buf) {
+      var b = new Uint8Array(buf), n = Math.max(1, Math.ceil(b.length / CHUNK)), run = Promise.resolve();
+      for (var i = 0; i < n; i++) (function (i) {
+        run = run.then(function () {
+          var part = b.subarray(i * CHUNK, (i + 1) * CHUNK), bin = "";
+          for (var j = 0; j < part.length; j += 8192) bin += String.fromCharCode.apply(null, part.subarray(j, j + 8192));
+          return call({ op: "create", source: FILES, data: { name: name, part: i + 1, parts: n, data: btoa(bin) } }).then(function (r) { if (!r.ok || !r.record) throw r; ids.push(r.record.id); });
+        });
+      })(i);
+      return run;
+    }).then(function () {
+      var ok = addLinks(id, [{ file: ids, name: name, type: String(f.type || ""), size: f.size }], d);
+      if (ok || fullBy[id || "draft"]) note(""); else note(name + " uploaded, but its task was closed, so it isn't on a task.", true);
+    },
+      function (r) { note(((r && r.message) || "The file didn't upload.") + " " + name + " isn't on the task.", true); });
+  }
+  function openFile(x) {
+    note("Opening " + (x.name || "the file") + "\u2026");
+    Promise.all(arr(x.file).map(function (rid) { return getOne(FILES, rid); })).then(function (parts) {
+      parts.sort(function (a, b) { return num(a.data.part) - num(b.data.part); });
+      var bytes = parts.map(function (p) { var bin = atob(String(p.data.data || "")), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; });
+      var url = URL.createObjectURL(new Blob(bytes, { type: "application/octet-stream" })), a = document.createElement("a");
+      a.href = url; a.download = String(x.name || "file"); document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000); note("");
+    }, function (r) { note((r && r.message) || "That file couldn't be read.", true); });
   }
 
   // --- A field's menu: icon + text, a filter field, number keys; ↑ ↓ and Return; Esc closes it. Opened by the panel's
   //     buttons (and S, P, A, D, E, L, G), or by a right-click on a card's detail. A pick saves at once, or goes in the new task. ---
-  var MENU = { state: "Status", priority: "Priority", assignees: "Assignees", due: "Due", estimate: "Estimate", labels: "Labels", parent: "Epic", reviewers: "Reviewers" };
-  var ASK = { state: "Change status…", priority: "Set priority…", assignees: "Assign to…", due: "Due date, or type one…", estimate: "Estimate, or type a number…", labels: "Add labels…", parent: "Move to epic…", reviewers: "Ask for a review…" };
-  var MULTI = { assignees: 1, reviewers: 1, labels: 1 };
+  var MENU = { state: "Status", priority: "Priority", assignees: "Assignees", due: "Due", estimate: "Estimate", labels: "Labels", parent: "Epic", reviewers: "Reviewers", sprint: "Sprint", blocked_by: "Blocked by" };
+  var ASK = { state: "Change status…", priority: "Set priority…", assignees: "Assign to…", due: "Due date, or type one…", estimate: "Estimate, or type a number…", labels: "Add labels…", parent: "Move to epic…", reviewers: "Ask for a review…", sprint: "Sprint, or type a new one…", blocked_by: "Blocked by, key or title…" };
+  var MULTI = { assignees: 1, reviewers: 1, labels: 1, blocked_by: 1 };
   var menu = null, shut = null, estTimer = 0;
   function same(f, a, b) { return f === "labels" ? a === b : person(a) === person(b); }
   // Everyone the project's tasks name, people and agents alike, each with the avatar they have everywhere.
@@ -894,8 +1111,17 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     } else if (f === "parent") {
       var ps = epics(), up = byKey(String(d.parent || "")); if (up && ps.indexOf(up) < 0) ps.push(up);
       out = [{ v: "", ic: panelEpicIcon(null, 16), t: "No epic", on: !d.parent }].concat(ps.filter(function (e) { return e !== t && !(t.id && under(e, keyOf(t))); }).map(function (e) { return { v: keyOf(e), ic: panelEpicIcon(e, 16), t: e.data.title || keyOf(e), on: d.parent === keyOf(e) }; }));
+    } else if (f === "sprint") {
+      out = sprints().map(function (x) { return { v: x.name, ic: icon("sprint", 16), t: x.name, on: d.sprint === x.name }; });
+      if (d.sprint) out.push({ v: "", ic: off(icon("sprint", 16)), t: "No sprint" });
+      if (q && !out.some(function (x) { return x.t.toLowerCase() === lq; })) extra = { v: q.slice(0, 80), ic: icon("sprint", 16), t: "Sprint " + q.slice(0, 80) };
+    } else if (f === "blocked_by") {
+      out = Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(function (o) { return keyOf(o) && o.id !== t.id && stateOf(o) !== "dropped"; })
+        .map(function (o) { return { v: keyOf(o), ic: icon("st-" + stateOf(o), 16), t: keyOf(o) + " " + (o.data.title || ""), on: has.indexOf(keyOf(o)) >= 0 }; })
+        .sort(function (a, b) { return b.on - a.on || num(b.v.split("-").pop()) - num(a.v.split("-").pop()); });
     }
     out = out.filter(function (x) { return !lq || x.t.toLowerCase().indexOf(lq) >= 0; });
+    if (f === "blocked_by") out = out.slice(0, 50);
     if (extra) (f === "due" || f === "estimate" ? out.unshift(extra) : out.push(extra));
     out.forEach(function (x, i) { if (f !== "estimate") x.k = i < 9 ? String(i + 1) : ""; });
     return out;
@@ -950,7 +1176,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     if (!t) { closeMenu(false); return; }
     if (MULTI[f]) {
       var cur = arr(t.data[f]).slice(), on = cur.some(function (y) { return same(f, y, x.v); });
-      cur = on ? cur.filter(function (y) { return !same(f, y, x.v); }) : cur.concat([x.v]).slice(0, 10);
+      cur = on ? cur.filter(function (y) { return !same(f, y, x.v); }) : cur.concat([x.v]).slice(0, f === "blocked_by" ? 20 : 10);
       $("dd-q").value = ""; setField(id, f, cur); drawMenu(x.v); return;
     }
     if (!x.on) setField(id, f, x.v);
@@ -958,7 +1184,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   }
   function menuFor(f) {
     var p = $("panel"), m = p.querySelector(".more");
-    if ((f === "parent" || f === "reviewers") && m) m.open = moreOpen = true;
+    if (/^(parent|reviewers|estimate|blocked_by)$/.test(f) && m) m.open = moreOpen = true;
     openMenu(f, drafting ? null : openId, p.querySelector('[data-m="' + f + '"]'));
   }
   $("dd").addEventListener("keydown", function (e) {
@@ -993,6 +1219,41 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     var b = e.target.closest("[data-m]"); if (!b || ro) return;
     if (Date.now() - shut < 400) { shut = 0; return; }
     openMenu(b.getAttribute("data-m"), drafting ? null : openId, b);
+  });
+  // A task the fields name opens in the panel; a link row's file downloads; ×, + and Show more change the Links.
+  $("panel").addEventListener("click", function (e) {
+    var g = e.target.closest("[data-goto]"); if (g) { var o = byKey(g.getAttribute("data-goto")); if (o) openTask(o.id); return; }
+    var t = drafting ? { data: draft } : tasks[openId]; if (!t) return;
+    var f = e.target.closest("[data-file]"); if (f) { openFile(linkOf(arr(t.data.links)[+f.getAttribute("data-file")])); return; }
+    if (e.target.closest("[data-lk-more]")) { linksAll = !linksAll; drawPanel(); return; }
+    if (ro) return;
+    var x = e.target.closest("[data-unlink]");
+    if (x) { var i = +x.getAttribute("data-unlink"), ls = arr(t.data.links), gone = ls[i]; if (gone === undefined) return; if (drafting) setField(null, "links", ls.filter(function (_, j) { return j !== i; })); else save(openId, { linkEdit: { add: [], drop: [lkKey(gone)] } }); return; }
+    if (e.target.closest("[data-lk-add]")) { var box = $("panel").querySelector(".lk-in"); box.hidden = false; box.querySelector("input").focus(); return; }
+    if (e.target.closest("[data-lk-file]")) $("panel").querySelector("[data-lk-pick]").click();
+  });
+  $("panel").addEventListener("change", function (e) { if (e.target.matches("[data-lk-pick]")) [].slice.call(e.target.files).forEach(addFile); });
+  $("panel").addEventListener("keydown", function (e) {
+    if (!e.target.matches("[data-lk-in]")) return;
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); e.target.closest(".lk-in").hidden = true; return; }
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    var v = e.target.value.trim(); if (!v) return;
+    if (!webUrl(v) || /\s/.test(v)) { note("Paste an address that starts https://", true); return; }
+    note(""); addLinks(drafting ? null : openId, [{ url: v }], draft);
+  });
+  $("panel").addEventListener("dragover", function (e) { if (ro || !e.dataTransfer || [].indexOf.call(e.dataTransfer.types, "Files") < 0) return; e.preventDefault(); $("panel").classList.add("dropping"); });
+  $("panel").addEventListener("dragleave", function (e) { if (!$("panel").contains(e.relatedTarget)) $("panel").classList.remove("dropping"); });
+  $("panel").addEventListener("drop", function (e) { $("panel").classList.remove("dropping"); if (ro || !e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); [].slice.call(e.dataTransfer.files).forEach(addFile); });
+  // A paste with the task open: a file anywhere in it joins Links; an address does too, unless it's typed into a field.
+  document.addEventListener("paste", function (e) {
+    if (ro || (!openId && !drafting) || !e.clipboardData) return;
+    var a = document.activeElement, inPanel = a && $("panel").contains(a);
+    if (a && a !== document.body && !inPanel) return;
+    var fs = [].slice.call(e.clipboardData.files || []); if (fs.length) { e.preventDefault(); fs.forEach(addFile); return; }
+    if (inPanel && /INPUT|TEXTAREA/.test(a.tagName)) return;
+    var v = String(e.clipboardData.getData("text") || "").trim();
+    if (webUrl(v) && !/\s/.test(v)) { e.preventDefault(); addLinks(drafting ? null : openId, [{ url: v }], draft); }
   });
   // The strip is one Tab stop: ← and → move along it, ↓ opens a button's menu.
   $("panel").addEventListener("keydown", function (e) {
@@ -1045,7 +1306,17 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   // --- Writing: a change shows at once, then goes out in order, one at a time per task, each with the
   //     revision it read. A conflict re-reads and lays the change on again once; a refusal puts the card back. ---
   var queued = {}, chain = {};
-  function overlay(rec) { var q = queued[rec.id] || []; if (!q.length) return rec; var d = Object.assign({}, rec.data); q.forEach(function (c) { Object.assign(d, c); }); return Object.assign({}, rec, { data: d }); }
+  function lkKey(x) { x = linkOf(x); return Array.isArray(x.file) ? "f:" + x.file.join(",") : String(x.url || ""); }
+  function withChange(data, c) {
+    var d = Object.assign({}, data, c), e = c.linkEdit; if (!e) return d;
+    delete d.linkEdit;
+    var keep = arr(data.links).filter(function (x) { return e.drop.indexOf(lkKey(x)) < 0; }), keys = keep.map(lkKey);
+    d.links = keep.concat(e.add.filter(function (x) { return keys.indexOf(lkKey(x)) < 0; })).slice(0, 20);
+    return d;
+  }
+  // The adds a change can't fit: what's on the task (after its drops) plus the adds, past 20.
+  function wontFit(data, c) { var e = c.linkEdit; if (!e) return []; var d = withChange(data, c), keys = arr(d.links).map(lkKey); return e.add.filter(function (x) { return keys.indexOf(lkKey(x)) < 0; }); }
+  function overlay(rec) { var q = queued[rec.id] || []; if (!q.length) return rec; var d = rec.data; q.forEach(function (c) { d = withChange(d, c); }); return Object.assign({}, rec, { data: d }); }
   function shown(id) { draw(); if (id === openId && !editing()) drawPanel(); keepCache(); }
   function save(id, change) {
     if (!tasks[id]) return Promise.resolve(false);
@@ -1063,7 +1334,9 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   }
   function send(id, change, tries) {
     var t = tasks[id]; if (!t) return Promise.resolve(false);
-    return call({ op: "update", source: TASKS, record: id, revision: t.revision, data: Object.assign({}, t.data, change) }).then(function (r) {
+    var lost = wontFit(t.data, change);
+    if (lost.length) { note(""); setFull(id, lost); return getOne(TASKS, id).then(function (fresh) { return settle(id, fresh, false); }, function () { return settle(id, null, false); }); }
+    return call({ op: "update", source: TASKS, record: id, revision: t.revision, data: withChange(t.data, change) }).then(function (r) {
       if (r.ok && r.record) { note(""); return settle(id, norm(r.record), true); }
       if (r.status === 409 && tries < 1) return getOne(TASKS, id).then(function (fresh) { tasks[id] = overlay(fresh); return send(id, change, tries + 1); });
       note(r.status === 409 ? "Someone changed this task at the same time. It shows their version now: make your change again." : (r.message || "That change didn't save."), true);
@@ -1187,7 +1460,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   ];
   function newTask() {
     if (ro) return;
-    closeMenu(false); openId = null; drafting = true;
+    closeMenu(false); openId = null; drafting = true; delete fullBy.draft;
     draft = { state: view.mode === "board" && view.tab !== "done" ? view.tab : "todo", priority: "none" };
     if (oneEpic()) draft.parent = oneEpic();
     if (view.sprint) draft.sprint = view.sprint === ":now" ? sprintNow() : view.sprint;
@@ -1261,6 +1534,8 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   $("sprint").onchange = function () { view.sprint = this.value; keepView(); draw(); };
   $("cmd-btn").onclick = openCmd;
   $("new-btn").onclick = newTask;
+  $("notice").querySelector("[data-notice-x]").onclick = hideNotice;
+  $("notice").querySelector("[data-notice-open]").onclick = function () { var id = noticeFor; hideNotice(); if (id && tasks[id]) openTask(id); };
   $("filters").addEventListener("click", function (e) {
     var x = e.target.closest(".fx"); if (x) { toggleFilter(x.getAttribute("data-f"), x.getAttribute("data-v")); return; }
     if (e.target.closest("#clear-f")) setFilter({});

@@ -296,7 +296,7 @@ async function newProject() {
   const sprints = sprintList([], planAll.records);
   const restP = Promise.all([dbP, boardsP]).then(([db, spaces]) => all([
     write(() => ss.call("create_record", { space_id: db.id, collection: "settings", data: { key, name, next: planAll.next, home: db.url, boards: spaces.map((sp, i) => ({ name: boards[i], url: sp.url })), ...(sprints.length ? { sprints } : {}) } })),
-    all(["tasks", "labels", "settings"].map((c) => ss.call("update_collection", { space_id: db.id, collection: c, writers_ids: spaces.map((sp) => sp.id), ...(flags.show ? { readers_ids: spaces.map((sp) => sp.id) } : {}) }))),
+    all(["tasks", "labels", "settings", "files"].map((c) => ss.call("update_collection", { space_id: db.id, collection: c, writers_ids: spaces.map((sp) => sp.id), ...(flags.show ? { readers_ids: spaces.map((sp) => sp.id) } : {}) }))),
   ]).then(() => log("settings, boards allowed to write")));
   const [db, spaces] = await Promise.all([dbP, boardsP, tasksP, restP]);
   ss.close();
@@ -373,7 +373,8 @@ async function checkProject() {
   }
   const boards = (s && s.boards || []).length, byId = Object.fromEntries(((cols && cols.collections) || []).map((c) => [c.id || c.name, c]));
   const writers = byId.tasks && Array.isArray(byId.tasks.writers) ? byId.tasks.writers.length : null;
-  for (const c of ["tasks", "labels", "settings"]) { const w = byId[c] && byId[c].writers; if (Array.isArray(w) && w.length < boards) problems.push(`${boards} boards but ${w.length} may write ${c}: add the others with update_collection`); }
+  for (const c of ["tasks", "labels", "settings", "files"]) { const w = byId[c] && byId[c].writers; if (Array.isArray(w) && w.length < boards) problems.push(`${boards} boards but ${w.length} may write ${c}: add the others with update_collection`); }
+  if (cols && !byId.files) problems.push("no files collection, so boards can't keep files: republish the database page from templates/database.html, then let every board write files");
   const places = new Map(); taskList.forEach((r) => { const p = `${r.data.state || "backlog"} ${r.data.rank || ""}`; places.set(p, [...(places.get(p) || []), r.data.key]); });
   say("tasks sharing one place in a column (drag one to fix)", [...places.values()].filter((k) => k.length > 1).map((k) => k.join(" = ")));
   const states = {}; taskList.forEach((r) => { const st = r.data.state || "backlog"; states[st] = (states[st] || 0) + 1; });

@@ -33,11 +33,39 @@ message Task {
   repeated string reviewers = 5;
   // The evidence that closes it, in words: "the PR is merged". At most 10.
   repeated string done_when = 6;
-  // Links: a PR, a space, a thread. At most 20.
-  repeated string links = 8;
+  // Links: a PR, a space, a thread, a file. At most 20. In a record each is a URL, or a Link as an object.
+  repeated Link links = 8;
   // Was `owner`, before tasks had several assignees.
   reserved 4;
   reserved "owner";
+}
+
+// One of a task's links. A record may hold a bare URL instead: read it as {url}. A board names each by its URL
+// (a GitHub pull request, issue or repository, a Spacesheep space, any other page) unless `title` says.
+message Link {
+  string url = 1;
+  // Its name, when the URL doesn't say it: a pull request's or space's title.
+  string title = 2;
+  // A pull request's or issue's state: open, merged, closed or draft. Colours its icon.
+  string state = 3;
+  // A space's emoji.
+  string emoji = 4;
+  // A file kept in the database's `files` collection: its parts' record ids, in order. A Link has `url` or `file`.
+  repeated string file = 5;
+  string name = 6;
+  // Its MIME type, and size in bytes.
+  string type = 7;
+  int64 size = 8;
+}
+
+// One part of a file: a record of the `files` collection, holding at most 23,000 bytes.
+message FilePart {
+  string name = 1;
+  // Which part, from 1, of how many.
+  int64 part = 2;
+  int64 parts = 3;
+  // The part's bytes, base64.
+  string data = 4;
 }
 
 // One label: a task names it by its record id, so a rename or a new colour reaches every card.
