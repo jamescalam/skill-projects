@@ -105,6 +105,10 @@ Do the same with the MCP tools, each step as soon as what it needs exists, side 
 Share every space alike: `visibility` and `people` on each `create_space`. A Spacesheep account makes at most 20
 spaces an hour, and a project is one space plus one per board.
 
+**A project made before files** (its database page has no `files` collection): republish the database page from
+`templates/database.html` (it keeps the records), then `update_collection` `files` with `writers_ids` = every board's
+id. `check` says when this is needed. Until then a board says a file didn't upload; links work.
+
 ## Change tasks as an agent
 
 - Change a task: `update_record` with the whole data and the `revision` you read. A conflict means it changed since:
@@ -114,14 +118,16 @@ spaces an hour, and a project is one space plus one per board.
   read again and take the next. (`projects.js add` does this for you.)
 - A task turns out to wait on another: add the other's key to its `blocked_by` in the same update.
 - Moving a task between columns sets `state`, and `rank` to text that sorts between its new neighbours.
-- Done means the `done_when` evidence exists: link it in `links` before setting `state` to `done`.
+- Done means the `done_when` evidence exists: link it in `links` before setting `state` to `done`. A link may be a
+  bare URL; for a PR write `{"url", "title", "state"}`, and set `state` to `merged` when it merges.
 - Keep the database page's `spacesheep:records` meta on every publish of it: a publish without it makes the
   collections private again, and every board goes blank.
 
 ## The board
 
 Kanban columns with counts (Backlog, Todo, In progress, In review, Done folded to one line), a task opened in a panel
-beside the board, Board and List (⌘B), Epics (⇧E) and a filter by epic once any task has a `parent`, a command menu showing every key (⌘K), and N for a new task. A change shows on
+beside the board (its description shows addresses by name; Links under it list PRs, spaces, pages and files, with
+paste, drop or + to add), Board and List (⌘B), Epics (⇧E) and a filter by epic once any task has a `parent`, a command menu showing every key (⌘K), and N for a new task. A change shows on
 the board that made it at once, and on every other open board within a second. A board opened before draws at once
 from what it last saw, then catches up. On a phone it shows one column at a time, under status tabs.
 

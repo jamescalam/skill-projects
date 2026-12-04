@@ -1,6 +1,6 @@
 # The task shape
 
-A project is one database space with three shared collections, and an archive. The repo's `proto/task.proto` is the same shape as
+A project is one database space with four shared collections, and an archive. The repo's `proto/task.proto` is the same shape as
 protobuf messages.
 
 | Collection | One record per | Holds |
@@ -8,6 +8,7 @@ protobuf messages.
 | `tasks` | task | the fields below |
 | `labels` | label | `{name, color}`: a task names its labels by record id, so a rename reaches every card |
 | `settings` | project (exactly one) | `{key, name, next, home, boards, sprints}`: the project key, the next task number, where the project lives, its sprints |
+| `files` | part of a file on a task | `{name, part, parts, data}`: up to 23,000 bytes of a file, base64. A task's link names its parts' record ids |
 | `archive` | finished task | Tasks taken off the boards (`projects.js archive`), same shape. Boards don't load it; keys there stay taken |
 
 ## A task
@@ -29,7 +30,7 @@ protobuf messages.
 | `rank` | text | Its place in its column: sorts as text, so a move changes one task |
 | `reviewers` | @handles or names, at most 10 | Who checks it before it's done (optional) |
 | `done_when` | text, at most 10 | The evidence that closes it: "the PR is merged" (optional) |
-| `links` | URLs, at most 20 | A PR, a space, a thread (optional) |
+| `links` | links, at most 20 | A PR, an issue, a repo, a space, a page or a file (optional): each a URL, or an object (below) |
 | `source` | `{ref, url, created_at, author}` | Where an imported task came from: its old key, its link, when and by whom it was made there. The board shows "Imported from", finds the old key in ⌘K, and shows these as "Created" (optional) |
 
 Who made a task, and when it was made and last changed, come from the record itself (`author`, `created_at`,
@@ -49,6 +50,24 @@ Who made a task, and when it was made and last changed, come from the record its
   "rank": "i"
 }
 ```
+
+## A link
+
+A link is a URL, or an object when there's more to say. Boards list them under the description, each named by its URL
+(`skill-projects #12`, a space's name, a page's host) unless it has a `title`, and show a pull request's or issue's
+`state` (`open`, `merged`, `closed`, `draft`) as its icon's colour. Set `title` and `state` when you add a PR, and
+update `state` when it changes: a board can't ask GitHub.
+
+```json
+["https://github.com/acme/app",
+ { "url": "https://github.com/acme/app/pull/12", "title": "Fix the login loop", "state": "merged" },
+ { "url": "https://spacesheep.dev/@you/launch-plan", "title": "Launch plan", "emoji": "🚀" },
+ { "file": ["<files record id>", "<files record id>"], "name": "mockup.png", "type": "image/png", "size": 41230 }]
+```
+
+A file is kept in the database's `files` collection in parts of at most 23,000 bytes, each `{name, part, parts, data}`
+with `data` in base64; the link lists the parts' record ids in order. Boards take files up to 2 MB, dropped, pasted
+or chosen on a task. Link anything bigger.
 
 ## A label
 
