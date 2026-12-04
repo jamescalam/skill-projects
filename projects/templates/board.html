@@ -870,7 +870,12 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   function shownKey() { return drafting ? "draft" : openId; }
   function setFull(id, xs) {
     var k = id || "draft"; fullBy[k] = fullLine(xs);
-    if (k === shownKey()) { drawPanel(); return; }
+    if (k === shownKey()) {
+      // In place: a redraw would replace a field being typed in (the description) and lose its caret.
+      var le = $("panel").querySelector(".lk-err");
+      if (le) { lkSaid = k + "|" + fullBy[k]; le.textContent = fullBy[k]; } else if (!editing()) drawPanel();
+      return;
+    }
     var t = tasks[id]; if (!t) return;
     noticeFor = id; var n = $("notice");
     n.querySelector("p").textContent = names(xs) + " added to " + (keyOf(t) || "its task") + ": the task is full.";
@@ -991,7 +996,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     p.querySelector(".more").addEventListener("toggle", function () { if (this.isConnected) moreOpen = this.open; });
     markOpen();
     // A new line is put in after the panel is drawn, so the live region announces it once.
-    var le = p.querySelector(".lk-err"); if (le && lkNow !== lkSaid) { lkSaid = lkNow; setTimeout(function () { if (le.isConnected) le.textContent = lkFull; }, 50); }
+    var le = p.querySelector(".lk-err"); if (le && lkNow !== lkSaid) { lkSaid = lkNow; setTimeout(function () { if (le.isConnected && lkSaid === lkNow) le.textContent = lkFull; }, 50); }
     if (had && p.querySelector('[data-m="' + had + '"]')) p.querySelector('[data-m="' + had + '"]').focus();
     if (ro) showOnly(p);
     $("close").onclick = closePanel;
