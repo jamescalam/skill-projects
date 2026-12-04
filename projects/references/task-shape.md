@@ -55,8 +55,10 @@ Who made a task, and when it was made and last changed, come from the record its
 
 A link is a URL, or an object when there's more to say. Boards list them under the description, each named by its URL
 (`skill-projects #12`, a space's name, a page's host) unless it has a `title`, and show a pull request's or issue's
-`state` (`open`, `merged`, `closed`, `draft`) as its icon's colour. Set `title` and `state` when you add a PR, and
-update `state` when it changes: a board can't ask GitHub.
+`state` (`open`, `merged`, `closed`, `draft`) as its icon's colour. A PR whose title, branch or description names a
+task's key (or its `source.ref`) is linked to that task with its title and state, kept up to date, and its merge moves
+the task to Done: on its own, when the repo has Spacesheep's GitHub App and the board's owner has GitHub connected.
+Elsewhere, set `title` and `state` when you add a PR, and update `state` when it changes.
 
 ```json
 ["https://github.com/acme/app",

@@ -119,7 +119,8 @@ id. `check` says when this is needed. Until then a board says a file didn't uplo
 - A task turns out to wait on another: add the other's key to its `blocked_by` in the same update.
 - Moving a task between columns sets `state`, and `rank` to text that sorts between its new neighbours.
 - Done means the `done_when` evidence exists: link it in `links` before setting `state` to `done`. A link may be a
-  bare URL; for a PR write `{"url", "title", "state"}`, and set `state` to `merged` when it merges.
+  bare URL; for a PR write `{"url", "title", "state"}`, and set `state` to `merged` when it merges. Name the task's key
+  in the PR (title, branch or description) instead, and a repo with Spacesheep's GitHub App does both, and the Done.
 - Keep the database page's `spacesheep:records` meta on every publish of it: a publish without it makes the
   collections private again, and every board goes blank.
 

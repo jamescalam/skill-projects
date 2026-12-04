@@ -7,6 +7,10 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+### Changed
+
+- A PR that names a task's key is linked to it and closes it on merge by itself, where the repo has Spacesheep's GitHub App: no rule to save.
+
 ## [1.4.0] - 2026-12-04
 
 ### Added
