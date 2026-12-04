@@ -65,6 +65,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .note.bad,.lk-err{color:#b91c1c}
 .lk-err{margin:0 0 8px;font-size:13px}
 .lk-err:empty{display:none}
+.notice{position:fixed;left:16px;bottom:16px;z-index:6;display:flex;align-items:center;gap:8px;max-width:min(440px,calc(100vw - 32px));padding:8px 8px 8px 12px;background:var(--surface);border:1px solid var(--rule);border-radius:8px;box-shadow:0 10px 28px rgba(17,17,26,.16);font-size:14px}
+.notice[hidden]{display:none}
+.notice p{margin:0;flex:1;min-width:0}
+.notice .x{border:0;background:none;font-size:18px;min-width:32px;min-height:32px;cursor:pointer;color:var(--muted)}
 .wrap{container-type:inline-size}
 .split{display:grid;grid-template-columns:1fr}
 .split.open{grid-template-columns:1fr}
@@ -336,6 +340,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
 </div>
 <div class="filters" id="filters" role="region" aria-label="Filters" hidden></div>
 <p class="note" id="note" aria-live="polite"></p>
+<div class="notice" id="notice" role="status" hidden><p></p><button type="button" class="btn" data-notice-open>Open</button><button type="button" class="x" data-notice-x aria-label="Close the notice">×</button></div>
 <div class="wrap">
   <div class="tabs" id="tabs" role="tablist" aria-label="Status"></div>
   <div class="split" id="split">
@@ -857,8 +862,22 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   // --- Links (PROJ-44): an entry is a URL, or {url, title, state, emoji} when an agent knows more, or a file kept in the
   //     database's files collection, {file: [its parts' record ids], name, type, size}. The kind comes from the URL. ---
   var linksAll = false;   // a task shows its first 3 links until Show more
-  var lkFull = "", lkSaid = "";       // what a full task turned away, said under Links until the next add
-  function fullLine(xs) { var ns = xs.map(function (x) { return linkInfo(x).title; }); return ns.join(", ") + (ns.length > 1 ? " weren't" : " wasn't") + " added: a task holds 20 links. Remove one first."; }
+  // What a full task turned away, kept with that task (its id, or "draft") and said under its Links until its next add.
+  // When that task's panel isn't open, one notice on the board names it, until it's closed or the task is opened.
+  var fullBy = {}, lkSaid = "", noticeFor = null;
+  function names(xs) { var ns = xs.map(function (x) { return linkInfo(x).title; }); return ns.join(", ") + (ns.length > 1 ? " weren't" : " wasn't"); }
+  function fullLine(xs) { return names(xs) + " added: a task holds 20 links. Remove one first."; }
+  function shownKey() { return drafting ? "draft" : openId; }
+  function setFull(id, xs) {
+    var k = id || "draft"; fullBy[k] = fullLine(xs);
+    if (k === shownKey()) { drawPanel(); return; }
+    var t = tasks[id]; if (!t) return;
+    noticeFor = id; var n = $("notice");
+    n.querySelector("p").textContent = names(xs) + " added to " + (keyOf(t) || "its task") + ": the task is full.";
+    n.querySelector("[data-notice-open]").setAttribute("aria-label", "Open " + (keyOf(t) || "the task"));
+    n.hidden = false;
+  }
+  function hideNotice() { noticeFor = null; $("notice").hidden = true; }
   var GH_STATE = { open: "Open", merged: "Merged", closed: "Closed", draft: "Draft" }, CHUNK = 23000, FILE_MAX = 2097152;
   function linkOf(x) { return typeof x === "string" ? { url: x } : x && typeof x === "object" ? x : {}; }
   function webUrl(u) { try { var x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x : null; } catch (e) { return null; } }
@@ -895,11 +914,11 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
       k.href ? '<a class="lk-row" href="' + esc(k.href) + '" target="_blank" rel="noopener noreferrer">' + main + "</a>" : '<span class="lk-row">' + main + "</span>") +
       (ro ? "" : '<button type="button" class="lk-x" data-unlink="' + i + '" aria-label="Remove ' + esc(k.title) + '" title="Remove">\u00d7</button>') + "</li>";
   }
-  function linksHtml(d) {
+  function linksHtml(d, lkFull, lkNow) {
     var ls = arr(d.links);
     if (ro && !ls.length) return "";
     return '<section class="lk" aria-label="Links"><h3 class="lk-h">Links' + (ls.length ? ' <span class="n">' + ls.length + "</span>" : "") + '<span class="grow"></span>' +
-      (ro ? "" : '<button type="button" class="lk-add" data-lk-add aria-describedby="lk-err" aria-label="Add a link or file" title="Add a link or file · or paste or drop one on the task">' + icon("plus", 16) + "</button>") + "</h3>" + (ro ? "" : '<p class="lk-err" id="lk-err" aria-live="polite">' + (lkFull === lkSaid ? esc(lkFull) : "") + "</p>") +
+      (ro ? "" : '<button type="button" class="lk-add" data-lk-add aria-describedby="lk-err" aria-label="Add a link or file" title="Add a link or file · or paste or drop one on the task">' + icon("plus", 16) + "</button>") + "</h3>" + (ro ? "" : '<p class="lk-err" id="lk-err" aria-live="polite">' + (lkNow === lkSaid ? esc(lkFull) : "") + "</p>") +
       (ro ? "" : '<div class="lk-in" hidden><input type="url" data-lk-in placeholder="Paste a link, then Return" aria-label="Link to add"><button type="button" class="btn" data-lk-file>Choose a file</button><input type="file" data-lk-pick multiple hidden></div>') +
       (ls.length ? '<ul class="lk-rows">' + ls.map(linkRow).slice(0, linksAll ? 20 : 3).join("") + "</ul>" + (ls.length > 3 ? '<button type="button" class="lk-more" data-lk-more aria-expanded="' + linksAll + '">' + (linksAll ? "Show fewer" : "Show " + (ls.length - 3) + " more") + "</button>" : "") : '<button type="button" class="lk-empty" data-lk-add aria-describedby="lk-err">' + icon("clip", 16) + (matchMedia("(pointer: coarse)").matches ? "Paste a link or add a file" : "Paste a link or drop a file") + "</button>") + "</section>";
   }
@@ -933,7 +952,9 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     var t = drafting ? { id: null, data: draft } : tasks[openId];
     if (!t) { openId = null; p.innerHTML = ""; draw(); return; }
     var d = t.data, up = byKey(String(d.parent || "")), rs = arr(d.reviewers).map(who).filter(Boolean), bl = arr(d.blocked_by).map(String).filter(Boolean), est = Number(d.estimate) > 0 ? Number(d.estimate) : 0;
-    if (moreFor !== openId) { moreFor = openId; moreOpen = null; linksAll = false; lkFull = ""; }
+    if (moreFor !== openId) { moreFor = openId; moreOpen = null; linksAll = false; }
+    if (noticeFor && noticeFor === openId) hideNotice();
+    var lkFull = fullBy[shownKey()] || "", lkNow = shownKey() + "|" + lkFull;
     var blk = drafting ? [] : blocks(t), foldOpen = moreOpen != null ? moreOpen : !!(up || est || bl.length || rs.length || blk.length), kids = drafting ? [] : sorted(kidsOf(t).slice()).sort(function (a, b) { return STATE_AT[stateOf(a)] - STATE_AT[stateOf(b)]; });
     p.innerHTML =
       '<div class="panel-head"><div class="grow"><span class="ref">' + esc(drafting ? "New task" : (keyOf(t) || "Task")) + (settings && settings.data.name && settings.data.name !== document.querySelector(".top h1").textContent.trim() ? " · " + esc(settings.data.name) : "") + "</span>" +
@@ -942,7 +963,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
       stripHtml(t) +
       '<div class="desc' + (d.body ? "" : " edit") + '"><div class="desc-view"' + (ro ? "" : ' tabindex="0" aria-label="Description: click or press Return to edit"') + ">" + bodyHtml(d.body, arr(d.links)) + "</div>" +
       '<textarea class="body" data-f="body" maxlength="10000" placeholder="What done means, and anything else worth knowing" aria-label="Description">' + esc(d.body || "") + "</textarea></div>" +
-      linksHtml(d) +
+      linksHtml(d, lkFull, lkNow) +
       '<details class="more"' + (foldOpen ? " open" : "") + '><summary>Epic, estimate, blocked by, blocks, reviewers</summary><dl class="props">' +
       field("Epic", mbtn("parent", panelEpicIcon(up, 16), up ? up.data.title || keyOf(up) : "None", !up), !up) +
       field("Estimate", mbtn("estimate", est ? icon("estimate", 16) : off(icon("estimate", 16)), est ? est + " point" + (est === 1 ? "" : "s") : "None", !est), !est) +
@@ -970,7 +991,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     p.querySelector(".more").addEventListener("toggle", function () { if (this.isConnected) moreOpen = this.open; });
     markOpen();
     // A new line is put in after the panel is drawn, so the live region announces it once.
-    var le = p.querySelector(".lk-err"); if (le && lkFull !== lkSaid) { lkSaid = lkFull; setTimeout(function () { if (le.isConnected) le.textContent = lkSaid; }, 50); }
+    var le = p.querySelector(".lk-err"); if (le && lkNow !== lkSaid) { lkSaid = lkNow; setTimeout(function () { if (le.isConnected) le.textContent = lkFull; }, 50); }
     if (had && p.querySelector('[data-m="' + had + '"]')) p.querySelector('[data-m="' + had + '"]').focus();
     if (ro) showOnly(p);
     $("close").onclick = closePanel;
@@ -997,8 +1018,8 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     var have = arr(t.data.links), urls = have.map(function (x) { return linkOf(x).url; });
     list = list.filter(function (x) { return x.file || urls.indexOf(x.url) < 0; }).map(function (x) { return x.file ? x : x.url; });
     if (!list.length) return;
-    if (have.length + list.length > 20) { lkFull = fullLine(list.slice(20 - have.length)); drawPanel(); return false; }
-    lkFull = "";
+    if (have.length + list.length > 20) { setFull(id, list.slice(20 - have.length)); return false; }
+    delete fullBy[id || "draft"]; if (noticeFor === id) hideNotice();
     var a = document.activeElement; if (a && a.matches && a.matches("[data-lk-in]")) a.blur();
     if (id) save(id, { linkEdit: { add: list, drop: [] } }); else setField(null, "links", have.concat(list));
     return true;
@@ -1006,8 +1027,8 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   function addFile(f) {
     var id = drafting ? null : openId, d = drafting ? draft : null, t = linksTarget(id, d);
     if (ro || !f || !t) return;
-    if (arr(t.data.links).length >= 20) { lkFull = fullLine([{ file: [], name: f.name }]); drawPanel(); return; }
-    lkFull = "";
+    if (arr(t.data.links).length >= 20) { setFull(id, [{ file: [], name: f.name }]); return; }
+    delete fullBy[id || "draft"];
     if (f.size > FILE_MAX) { note(f.name + " is over 2 MB: put it somewhere else and add its link.", true); return; }
     note("Adding " + f.name + "\u2026");
     var ids = [], name = String(f.name || "file").slice(0, 200);
@@ -1023,7 +1044,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
       return run;
     }).then(function () {
       var ok = addLinks(id, [{ file: ids, name: name, type: String(f.type || ""), size: f.size }], d);
-      if (ok || lkFull) note(""); else note(name + " uploaded, but its task was closed, so it isn't on a task.", true);
+      if (ok || fullBy[id || "draft"]) note(""); else note(name + " uploaded, but its task was closed, so it isn't on a task.", true);
     },
       function (r) { note(((r && r.message) || "The file didn't upload.") + " " + name + " isn't on the task.", true); });
   }
@@ -1309,7 +1330,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   function send(id, change, tries) {
     var t = tasks[id]; if (!t) return Promise.resolve(false);
     var lost = wontFit(t.data, change);
-    if (lost.length) { lkFull = fullLine(lost); note(""); return getOne(TASKS, id).then(function (fresh) { return settle(id, fresh, false); }, function () { return settle(id, null, false); }); }
+    if (lost.length) { note(""); setFull(id, lost); return getOne(TASKS, id).then(function (fresh) { return settle(id, fresh, false); }, function () { return settle(id, null, false); }); }
     return call({ op: "update", source: TASKS, record: id, revision: t.revision, data: withChange(t.data, change) }).then(function (r) {
       if (r.ok && r.record) { note(""); return settle(id, norm(r.record), true); }
       if (r.status === 409 && tries < 1) return getOne(TASKS, id).then(function (fresh) { tasks[id] = overlay(fresh); return send(id, change, tries + 1); });
@@ -1434,7 +1455,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   ];
   function newTask() {
     if (ro) return;
-    closeMenu(false); openId = null; drafting = true;
+    closeMenu(false); openId = null; drafting = true; delete fullBy.draft;
     draft = { state: view.mode === "board" && view.tab !== "done" ? view.tab : "todo", priority: "none" };
     if (oneEpic()) draft.parent = oneEpic();
     if (view.sprint) draft.sprint = view.sprint === ":now" ? sprintNow() : view.sprint;
@@ -1508,6 +1529,8 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   $("sprint").onchange = function () { view.sprint = this.value; keepView(); draw(); };
   $("cmd-btn").onclick = openCmd;
   $("new-btn").onclick = newTask;
+  $("notice").querySelector("[data-notice-x]").onclick = hideNotice;
+  $("notice").querySelector("[data-notice-open]").onclick = function () { var id = noticeFor; hideNotice(); if (id && tasks[id]) openTask(id); };
   $("filters").addEventListener("click", function (e) {
     var x = e.target.closest(".fx"); if (x) { toggleFilter(x.getAttribute("data-f"), x.getAttribute("data-v")); return; }
     if (e.target.closest("#clear-f")) setFilter({});
