@@ -11,7 +11,7 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ### Added
 
-- Links under a task's description: pull requests, issues, repos, spaces, pages and files, one row each, the first 3 until Show more. A PR's state colours its icon. Add by +, paste or drop; files up to 2 MB go in the new `files` collection.
+- Links under a task's description: pull requests, issues, repos, spaces, pages and files, one row each, the first 3 until Show more. A PR's state colours its icon. Add by +, paste or drop; files up to 2 MB go in the new `files` collection. A task holds 20; what doesn't fit is named under Links and not added, even when someone else filled the last place during an upload.
 - The description reads as text with addresses shown by name; a click edits it.
 
 ### Changed
