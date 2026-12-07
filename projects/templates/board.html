@@ -178,6 +178,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .split.open .panel{display:block}
 .panel-head{display:flex;gap:8px;align-items:flex-start}
 .panel-head .grow{flex:1}
+/* Comment: opens the project's home at this task, where its comments live for every board. */
+.panel-head .cmt{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 10px;border:1px solid var(--rule);border-radius:16px;color:var(--ink);text-decoration:none;font-size:13px;white-space:nowrap}
+.panel-head .cmt:hover,.panel-head .cmt:focus-visible{border-color:var(--accent)}
 .panel .title{font-size:20px;line-height:1.3;font-weight:600;width:100%;border:1px solid transparent;border-radius:4px;padding:2px 4px;margin:4px 0 0 -5px;background:none;resize:none;overflow:hidden;display:block;min-height:0}
 .panel .title:hover,.panel .title:focus{border-color:var(--rule)}
 .props{display:grid;grid-template-columns:88px minmax(0,1fr);gap:2px 12px;margin:6px 0 0;font-size:14px;align-items:start}
@@ -960,6 +963,13 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     return '<span class="refs">' + keys.map(function (k) { var o = byKey(k); return '<button type="button" class="ref" data-goto="' + esc(k) + '" title="Open ' + esc(k) + '">' + (o ? icon("st-" + stateOf(o), 14) : off(icon("st-backlog", 14))) + '<span class="k">' + esc(k) + '</span><span class="t">' + esc(o ? o.data.title || "" : "Not on this board") + "</span></button>"; }).join("") + "</span>";
   }
   // The panel wears the open task's name (task/KEY/detail), and none while it's empty or drafting.
+  // The home space at this task (home?task=KEY): a task's comments are kept there, once for every board.
+  function commentLink(t) {
+    var home = String(settings && settings.data.home || ""), k = !drafting && keyOf(t);
+    if (!k || !/^https:\/\//.test(home)) return "";
+    var u = home.replace(/[?#].*$/, "") + "?task=" + encodeURIComponent(k);
+    return '<a class="cmt" href="' + esc(u) + '" target="_blank" rel="noopener" title="Comment on ' + esc(k) + ' in the project\u2019s home, where every board\u2019s comments on it are kept">Comment</a>';
+  }
   function namePanel(p, t) {
     var n = t && named(t, "detail");
     if (!n) { p.removeAttribute("data-ss-thing"); p.removeAttribute("data-ss-label"); return; }
@@ -979,6 +989,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     p.innerHTML =
       '<div class="panel-head"><div class="grow"><span class="ref">' + esc(drafting ? "New task" : (keyOf(t) || "Task")) + (settings && settings.data.name && settings.data.name !== document.querySelector(".top h1").textContent.trim() ? " · " + esc(settings.data.name) : "") + "</span>" +
       '<textarea class="title" data-f="title" maxlength="200" rows="1" placeholder="Task title" aria-label="Title">' + esc(d.title || "") + "</textarea></div>" +
+      commentLink(t) +
       '<button type="button" class="x" id="close" aria-label="Close the task">×</button></div>' +
       stripHtml(t) +
       '<div class="desc' + (d.body ? "" : " edit") + '"><div class="desc-view"' + (ro ? "" : ' tabindex="0" aria-label="Description: click or press Return to edit"') + ">" + bodyHtml(d.body, arr(d.links)) + "</div>" +
