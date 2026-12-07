@@ -26,6 +26,14 @@ h2 .hint{margin-left:auto;font-weight:400;font-size:13px}
 .boards a{display:block;background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius);padding:12px 14px;color:var(--ink);text-decoration:none;font-weight:600;min-height:44px}
 .boards a:hover,.boards a:focus-visible{border-color:var(--accent);outline:none}
 .empty{color:var(--muted);font-size:14px}
+/* A task opened from a board's Comment (?task=KEY): its card, which its comments are pinned to. */
+.focus{background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius);padding:12px 14px;margin:0 0 8px}
+.focus .k{font-size:13px;color:var(--muted)}
+.focus .t{font-size:18px;font-weight:600;line-height:1.3;margin:2px 0 6px}
+.focus a{color:var(--accent)}
+.focus .row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px;color:var(--muted)}
+.focus .say{margin:8px 0 0;font-size:14px;color:var(--ink);white-space:pre-line;max-height:9em;overflow:hidden}
+.focus-hint{font-size:14px;color:var(--muted);margin:0 0 4px}
 .ic{flex:none;display:block}
 /* A count or detail: its icon, then its name on hover or focus. A link into the board when there is one. */
 .fb{position:relative;display:inline-flex;align-items:center;padding:1px 3px;margin:-1px -3px;border-radius:4px;font-size:13px;color:var(--muted);text-decoration:none;white-space:nowrap}
@@ -79,6 +87,7 @@ a.fb:active{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 <main>
   <p class="product">Projects · {{KEY}}</p>
   <h1>{{NAME}}</h1>
+  <section id="focus" hidden aria-label="Task"></section>
   <h2>Boards</h2>
   <nav class="boards" id="boards" aria-label="Boards"><p class="empty">Loading…</p></nav>
   <h2>Where things stand <span class="hint" id="total"></span></h2>
@@ -143,6 +152,33 @@ a.fb:active{background:color-mix(in srgb,var(--accent) 14%,transparent)}
       o.icon + (o.n != null ? "<b>" + o.n + "</b>" : "") + '<span class="w" aria-hidden="true">' + esc(o.w) + "</span></" + tag + ">";
   }
 
+  // ?task=KEY (a board's Comment): that task's card at the top, named task/KEY so Spacesheep pins comments to the task.
+  var want = (function () { var k = ""; try { k = new URLSearchParams(location.search).get("task") || ""; } catch (e) {} k = k.toUpperCase(); return /^[A-Z0-9._-]{1,80}$/.test(k) ? k : ""; })();
+  var last = null;
+  function drawFocus(key, stateOf) {
+    var el = $("focus"); if (!want) { el.hidden = true; el.innerHTML = ""; return; }
+    var t = key[want], s = t && stateOf(t), who = t ? arr(t.data.assignees).map(function (h) { return String(h).trim(); }).filter(Boolean) : [];
+    el.hidden = false;
+    el.innerHTML = t ?
+      '<div class="focus" data-ss-thing="task/' + esc(want) + '" data-ss-label="' + esc((want + " " + (t.data.title || "")).slice(0, 70)) + '">' +
+        '<div class="k">' + esc(want) + '</div><div class="t">' + esc(t.data.title || "Untitled") + "</div>" +
+        '<div class="row">' + icon("st-" + s) + "<span>" + esc(NAME[s]) + "</span>" + (who.length ? "<span>" + esc(who.join(", ")) + "</span>" : "") +
+          (board ? '<a href="' + esc(to("task=" + encodeURIComponent(want))) + '">Open on the board</a>' : "") + "</div>" +
+        (t.data.body ? '<p class="say">' + esc(String(t.data.body).slice(0, 600)) + "</p>" : "") +
+      "</div>" +
+      '<p class="focus-hint">Comment on this task: pin a comment on its card. Every board\u2019s comments on ' + esc(want) + " are kept here.</p>"
+      : '<p class="empty">There\u2019s no task ' + esc(want) + " in this project. It may have been archived.</p>";
+  }
+  // Spacesheep's "show" on a comment pinned to a task: bring that task's card up.
+  document.addEventListener("ss:goto", function (e) {
+    var m = /^task\/([A-Za-z0-9._-]{1,80})(\/|$)/.exec(String(e.detail && e.detail.thing || ""));
+    if (!m) return;
+    want = m[1].toUpperCase();
+    try { history.replaceState(null, "", "?task=" + encodeURIComponent(want) + location.hash); } catch (e2) {}
+    if (last) draw(last[0], last[1]);
+    $("focus").scrollIntoView({ block: "start" });
+  });
+
   function drawBoards(set) {
     var b = set && Array.isArray(set.boards) ? set.boards.filter(function (x) { return x && okUrl(x.url); }) : [];
     board = b.length ? String(b[0].url) : "";
@@ -150,10 +186,12 @@ a.fb:active{background:color-mix(in srgb,var(--accent) 14%,transparent)}
   }
 
   function draw(list, archived) {
+    last = [list, archived];
     var key = {}, kids = {};
     var stateOf = function (t) { var s = t.data.state; return NAME[s] ? s : "backlog"; };
     var keyOf = function (t) { return String(t.data.key || ""); };
     list.forEach(function (t) { var k = keyOf(t); if (k) key[k] = t; });
+    drawFocus(key, stateOf);
     list.forEach(function (t) { var p = String(t.data.parent || ""); if (p && p !== keyOf(t) && key[p] && stateOf(t) !== "dropped") (kids[p] = kids[p] || []).push(t); });
     var isEpic = function (t) { return !!kids[keyOf(t)]; };
     var epicOf = function (t) { var p = key[String(t.data.parent || "")]; return p && p !== t ? p : null; };
