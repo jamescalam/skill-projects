@@ -7,6 +7,10 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+### Fixed
+
+- A Spacesheep comment pinned on a task's card stays with the task when it moves column, and shows on its row in the list. The open panel's pins fall back to the card when it's closed, and a comment's Show brings its task up. Boards made before need republishing; comments pinned before stay where they were.
+
 ## [1.4.1] - 2026-12-04
 
 ### Changed

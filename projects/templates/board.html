@@ -683,13 +683,21 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     if (open) blocks(t).filter(function (o) { var s = stateOf(o); return s !== "done" && s !== "dropped" && keyOf(o); }).slice(0, 2).forEach(function (o) { h += lnk("Blocking", keyOf(o)); });
     return h ? '<span class="foot">' + h + "</span>" : "";
   }
+  // A task's name for Spacesheep's comments: a pin on a card or row is kept as task/KEY, not as a place on the page, so
+  // it draws on the task wherever it is now (another column, the list, a reload) and leaves with it. The open panel is
+  // task/KEY/detail: its pins sit on the panel while it's open and fall back to the task's card when it's closed.
+  function named(t, part) {
+    var k = keyOf(t); if (!k || !/^[A-Za-z0-9._-]{1,80}$/.test(k)) return null;
+    return { thing: "task/" + k + (part ? "/" + part : ""), label: (k + " " + (t.data.title || "")).trim().slice(0, 70) };
+  }
+  function thing(t) { var n = named(t); return n ? ' data-ss-thing="' + esc(n.thing) + '" data-ss-label="' + esc(n.label) + '"' : ""; }
   function cardHtml(t) {
     // A div with a title that acts as its button: browsers don't all let a button be dragged. Enter and Space open it.
     var p = t.data.priority || "none", ws = arr(t.data.assignees).map(who).filter(Boolean);
     var top = fb("priority", p, (PRIORITIES.filter(function (x) { return x[0] === p; })[0] || [p, p])[1], icon("pr-" + (ICONS["pr-" + p] ? p : "none"), 14)) +
       '<span class="ref">' + (keyOf(t) ? esc(keyOf(t)) : t.pending ? "Adding\u2026" : "") + "</span>" +
       (ws.length ? '<span class="whos">' + ws.slice(0, 3).map(function (w) { return fb("assignee", w, w.replace(/^@/, ""), avatar(w, 18)); }).join("") + "</span>" : "");
-    return '<div class="card" draggable="' + !ro + '" data-id="' + esc(t.id) + '" data-key="' + esc(keyOf(t)) + '"' + (t.id === openId ? ' aria-current="true"' : "") + ">" +
+    return '<div class="card" draggable="' + !ro + '" data-id="' + esc(t.id) + '" data-key="' + esc(keyOf(t)) + '"' + thing(t) + (t.id === openId ? ' aria-current="true"' : "") + ">" +
       '<span class="ctop">' + top + '</span><span class="open" role="button" tabindex="0">' + esc(t.data.title || "Untitled") + "</span>" + footFor(t) + "</div>";
   }
   function drawTabs() {
@@ -716,7 +724,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   // A task as a list row: priority, key, title, then its details as icons (each filters, ← and → reach them) and who.
   function rowHtml(t) {
     var p = t.data.priority || "none", ws = arr(t.data.assignees).map(who).filter(Boolean);
-    return '<div class="row" data-id="' + esc(t.id) + '" data-key="' + esc(keyOf(t)) + '"' + (t.id === openId ? ' aria-current="true"' : "") + ">" +
+    return '<div class="row" data-id="' + esc(t.id) + '" data-key="' + esc(keyOf(t)) + '"' + thing(t) + (t.id === openId ? ' aria-current="true"' : "") + ">" +
       '<span class="key">' + esc(keyOf(t) || (t.pending ? "Adding\u2026" : "")) + '</span><button type="button" class="open">' + esc(t.data.title || "Untitled") + "</button>" +
       '<span class="det">' + details(t) + '</span><span class="who">' + ws.slice(0, 3).map(function (h) { return fb("assignee", h, h.replace(/^@/, ""), avatar(h, 20)); }).join("") + "</span>" +
       // Priority comes last, so → from the title runs along the details and ← lands on it, as it sits.
@@ -766,7 +774,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     });
     var name = function (s) { return (STATES.filter(function (x) { return x[0] === s; })[0] || [s, s])[1]; };
     var people = Object.keys(ppl).map(function (p) { return ppl[p]; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 6);
-    return '<li class="row erow' + (on ? " on" : "") + (any && !hit ? " dim" : "") + '" data-id="' + esc(t.id) + '" data-key="' + esc(key) + '">' + epicIcon(t, 16, " dia") +
+    return '<li class="row erow' + (on ? " on" : "") + (any && !hit ? " dim" : "") + '" data-id="' + esc(t.id) + '" data-key="' + esc(key) + '"' + thing(t) + ">" + epicIcon(t, 16, " dia") +
       '<button type="button" class="open" aria-pressed="' + on + '" title="Filter by this epic">' + esc(t.data.title || key) + "</button>" +
       '<span class="n"><b>' + (c.done || 0) + "</b> of " + kids.length + " done" + (any ? '<span class="hit">' + hit + " match</span>" : "") + "</span>" +
       (t.data.body ? '<p class="say">' + esc(firstLine(t.data.body)) + "</p>" : "") +
@@ -951,16 +959,23 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   function refs(keys) {
     return '<span class="refs">' + keys.map(function (k) { var o = byKey(k); return '<button type="button" class="ref" data-goto="' + esc(k) + '" title="Open ' + esc(k) + '">' + (o ? icon("st-" + stateOf(o), 14) : off(icon("st-backlog", 14))) + '<span class="k">' + esc(k) + '</span><span class="t">' + esc(o ? o.data.title || "" : "Not on this board") + "</span></button>"; }).join("") + "</span>";
   }
+  // The panel wears the open task's name (task/KEY/detail), and none while it's empty or drafting.
+  function namePanel(p, t) {
+    var n = t && named(t, "detail");
+    if (!n) { p.removeAttribute("data-ss-thing"); p.removeAttribute("data-ss-label"); return; }
+    p.setAttribute("data-ss-thing", n.thing); p.setAttribute("data-ss-label", n.label + " \u00b7 details");
+  }
   function drawPanel() {
     var p = $("panel"), had = p.contains(document.activeElement) && document.activeElement.getAttribute("data-m");
-    if (!openId && !drafting) { p.innerHTML = ""; return; }
+    if (!openId && !drafting) { namePanel(p, null); p.innerHTML = ""; return; }
     var t = drafting ? { id: null, data: draft } : tasks[openId];
-    if (!t) { openId = null; p.innerHTML = ""; draw(); return; }
+    if (!t) { openId = null; namePanel(p, null); p.innerHTML = ""; draw(); return; }
     var d = t.data, up = byKey(String(d.parent || "")), rs = arr(d.reviewers).map(who).filter(Boolean), bl = arr(d.blocked_by).map(String).filter(Boolean), est = Number(d.estimate) > 0 ? Number(d.estimate) : 0;
     if (moreFor !== openId) { moreFor = openId; moreOpen = null; linksAll = false; }
     if (noticeFor && noticeFor === openId) hideNotice();
     var lkFull = fullBy[shownKey()] || "", lkNow = shownKey() + "|" + lkFull;
     var blk = drafting ? [] : blocks(t), foldOpen = moreOpen != null ? moreOpen : !!(up || est || bl.length || rs.length || blk.length), kids = drafting ? [] : sorted(kidsOf(t).slice()).sort(function (a, b) { return STATE_AT[stateOf(a)] - STATE_AT[stateOf(b)]; });
+    namePanel(p, drafting ? null : t);
     p.innerHTML =
       '<div class="panel-head"><div class="grow"><span class="ref">' + esc(drafting ? "New task" : (keyOf(t) || "Task")) + (settings && settings.data.name && settings.data.name !== document.querySelector(".top h1").textContent.trim() ? " · " + esc(settings.data.name) : "") + "</span>" +
       '<textarea class="title" data-f="title" maxlength="200" rows="1" placeholder="Task title" aria-label="Title">' + esc(d.title || "") + "</textarea></div>" +
@@ -1569,6 +1584,12 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     wrap.addEventListener(k, function (e) { var l = e.target.closest && e.target.closest(".lnk[data-ref]"); if (l) hit(l.getAttribute("data-ref"), k === "mouseover" || k === "focusin"); });
   });
   window.addEventListener("hashchange", function () { readHash(); keepView(); draw(); follow(); });
+  // Spacesheep's "show" on a comment pinned to a task the board isn't showing (another column on a phone, a folded Done,
+  // a closed panel): bring the task up, as a #task= link does.
+  document.addEventListener("ss:goto", function (e) {
+    var m = /^task\/([A-Za-z0-9._-]{1,80})(\/|$)/.exec(String(e.detail && e.detail.thing || ""));
+    if (m) { wantTask = m[1].toUpperCase(); follow(); }
+  });
   $("tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (!b) return; view.tab = b.getAttribute("data-tab"); keepView(); writeHash(); draw(); });
   $("main").addEventListener("click", function (e) {
     var f = e.target.closest("[data-fold]"); if (f) { view.showDone = f.getAttribute("data-fold") === "open"; keepView(); draw(); return; }

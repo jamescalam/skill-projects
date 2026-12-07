@@ -105,6 +105,9 @@ Do the same with the MCP tools, each step as soon as what it needs exists, side 
 Share every space alike: `visibility` and `people` on each `create_space`. A Spacesheep account makes at most 20
 spaces an hour, and a project is one space plus one per board.
 
+**A board made before 1.5.0**: republish it from `templates/board.html` (same `{{SOURCE}}` and `{{TITLE}}`) so
+Spacesheep comments pinned on a task follow it between columns. Comments pinned before stay where they were.
+
 **A project made before files** (its database page has no `files` collection): republish the database page from
 `templates/database.html` (it keeps the records), then `update_collection` `files` with `writers_ids` = every board's
 id. `check` says when this is needed. Until then a board says a file didn't upload; links work.
