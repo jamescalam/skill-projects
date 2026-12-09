@@ -121,6 +121,9 @@ id. `check` says when this is needed. Until then a board says a file didn't uplo
 - Done means the `done_when` evidence exists: link it in `links` before setting `state` to `done`. A link may be a
   bare URL; for a PR write `{"url", "title", "state"}`, and set `state` to `merged` when it merges. Name the task's key
   in the PR (title, branch or description) instead, and a repo with Spacesheep's GitHub App does both, and the Done.
+- An assignee's coding session is a record of the database's `sessions` collection, `{assignee, session,
+  last_active}`, linked in the database space's Automations panel. A workflow reaches it with For each assignee →
+  Find a record in `sessions` → Get a session → Message a session.
 - Keep the database page's `spacesheep:records` meta on every publish of it: a publish without it makes the
   collections private again, and every board goes blank.
 

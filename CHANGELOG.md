@@ -7,6 +7,10 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+### Added
+
+- A `sessions` collection on the database: one record per assignee, `{assignee, session, last_active}`, naming the coding session that works for them. The Automations panel writes it, and workflows read it to message an assignee's session.
+
 ## [1.4.1] - 2026-12-04
 
 ### Changed
