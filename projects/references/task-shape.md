@@ -1,6 +1,6 @@
 # The task shape
 
-A project is one database space with four shared collections, an archive, and its assignees' sessions. The repo's `proto/task.proto` is the same shape as
+A project is one database space with five shared collections, and an archive. The repo's `proto/task.proto` is the same shape as
 protobuf messages.
 
 | Collection | One record per | Holds |
@@ -9,7 +9,7 @@ protobuf messages.
 | `labels` | label | `{name, color}`: a task names its labels by record id, so a rename reaches every card |
 | `settings` | project (exactly one) | `{key, name, next, home, boards, sprints}`: the project key, the next task number, where the project lives, its sprints |
 | `files` | part of a file on a task | `{name, part, parts, data}`: up to 23,000 bytes of a file, base64. A task's link names its parts' record ids |
-| `sessions` | assignee with a linked session | `{assignee, session, last_active}`: `assignee` as tasks write it (`@ana`), `session` as `<source>:<id>` (`claude-code:…`). Private to whoever wrote each row; the suggested workflows find an assignee's session here |
+| `sessions` | assignee with a coding session | `{assignee, session, last_active}`: `assignee` as tasks write it (`@ana`), `session` as `<source>:<id>` (`claude-code:…`). The Automations panel or `projects.js session` writes it, and only its author changes a row; the suggested workflows find an assignee's session here |
 | `archive` | finished task | Tasks taken off the boards (`projects.js archive`), same shape. Boards don't load it; keys there stay taken |
 
 ## A task
@@ -71,6 +71,18 @@ Elsewhere, set `title` and `state` when you add a PR, and update `state` when it
 A file is kept in the database's `files` collection in parts of at most 23,000 bytes, each `{name, part, parts, data}`
 with `data` in base64; the link lists the parts' record ids in order. Boards take files up to 2 MB, dropped, pasted
 or chosen on a task. Link anything bigger.
+
+## A session
+
+```json
+{ "assignee": "Release agent", "session": "claude-code:5f0c…", "last_active": "2026-12-09T09:00:00.000Z" }
+```
+
+`assignee` is a name exactly as tasks write it in `assignees`; `session` is a coding session's id, `<source>:<id>`.
+`last_active` is when that session was last active when it was linked (empty when not known). One record per
+assignee, written by the person whose session it is: the database space's Automations panel (Assignees → sessions)
+writes and replaces them. A workflow finds an assignee's session here (For each assignee → Find a record in
+`sessions` → Get a session → Message a session), and a message only ever reaches the workflow maker's own sessions.
 
 ## A label
 

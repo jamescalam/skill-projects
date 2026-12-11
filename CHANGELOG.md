@@ -9,9 +9,9 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ### Added
 
+- A `sessions` collection on the database: one record per assignee, `{assignee, session, last_active}`, naming the coding session that works for them. The Automations panel writes it, and workflows read it to message an assignee's session.
 - Nine suggested workflows (`workflows/`): Todo and In review message the assignees' and reviewers' sessions, PRs move their tasks, Done tells the tasks it blocked, a bell when a session needs you, a daily digest, a check on stale work, and GitHub issues as new tasks.
-- `projects.js workflows <database>` saves them for a project, each checked first and Off; one needing a node Spacesheep doesn't have yet is skipped with why.
-  The ids it saved are kept in the settings record's `workflows`, so running it again skips them and leaves one switched On as it is; `--replace` saves over them, Off again.
+- `projects.js workflows <database>` saves them for a project, each checked first and Off; one needing a node Spacesheep doesn't have yet is skipped with why. The ids it saved are kept in the settings record's `workflows`, so running it again skips them and leaves one switched On as it is; `--replace` saves over them, Off again.
 - `projects.js session <database> --assignee @you --session <source>:<id>` writes or updates your row in `sessions`, so the workflows can message you about your tasks.
 
 ## [1.4.1] - 2026-12-04
