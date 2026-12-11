@@ -1,5 +1,5 @@
 // The shapes a project keeps in its records, as protobuf messages: one Task per record of the `tasks` collection,
-// one Label per record of `labels`, one Settings record in `settings`. projects/references/task-shape.md says the same
+// one Label per record of `labels`, one Settings record in `settings`, one Session per record of `sessions`. projects/references/task-shape.md says the same
 // in tables; a record's data is the message's JSON form.
 syntax = "proto3";
 
@@ -92,4 +92,15 @@ message Settings {
 message Board {
   string name = 1;
   string url = 2;
+}
+
+// An assignee's coding session: a record of the `sessions` collection, one per assignee, written by the person whose
+// session it is (the database space's Automations panel).
+message Session {
+  // The assignee, exactly as tasks write it in `assignees`.
+  string assignee = 1;
+  // The coding session's id: <source>:<id>.
+  string session = 2;
+  // When the session was last active when it was linked (RFC 3339); empty when not known.
+  string last_active = 3;
 }
