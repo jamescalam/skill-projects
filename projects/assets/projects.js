@@ -3,7 +3,7 @@
 // It talks to Spacesheep through the spacesheep CLI's MCP bridge (`spacesheep mcp`, one process for the
 // whole run, its calls side by side), so a whole project is three round trips, not twenty. It runs only
 // the CLI, with fixed arguments; if the CLI isn't installed, npx downloads it from npm. It reads only the
-// files named on its command line and writes nothing on this machine.
+// files named on its command line and the skill's own templates and workflows, and writes nothing on this machine.
 //
 //   node projects.js new "<project name>" [--key PROJ] [--boards "Board, Design review"]
 //                         [--labels "Design:#4f46e5, Bug:#b91c1c"] [--tasks tasks.json]
@@ -21,6 +21,14 @@
 //   node projects.js check <database>
 //       What's in it, and anything that points at nothing: counts per state, unknown parents, blockers and labels,
 //       repeated keys, a counter behind the keys, boards that can't write. Prints JSON; exits 1 when something's wrong.
+//   node projects.js workflows <database> [--only todo-assignees,daily-digest] [--team <team>] [--replace]
+//       Saves the suggested workflows (workflows/*.json) for this project, every trigger Off, as <key>-<id>: each
+//       checked first, and one that fails left unsaved with why. The ids saved are kept in the settings record's
+//       `workflows`, and running it again skips them (`already_saved`), so a workflow someone switched On or edited
+//       stays as it is. --replace saves over them too: those are then Off, with the template's graph.
+//   node projects.js session <database> --assignee @you --session claude-code:<id>
+//       Writes your row in `sessions` (or updates it, with last_active now), so the suggested workflows can message
+//       the session working as that assignee. Run it when you take a task.
 //
 // tasks.json is a list of tasks (or {"tasks": [...], "sprints": [...]}) in the task shape (references/task-shape.md),
 // with conveniences: `labels` may name labels ("Design") as well as give record ids, and `blocked_by` / `parent` may
@@ -48,9 +56,11 @@ const BODY_MAX = 10000;
 const argv = process.argv.slice(2);
 const cmd = argv.shift();
 const flags = {}, rest = [];
+const SWITCHES = new Set(["replace"]); // flags that take no value
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
-  if (a.startsWith("--")) { const k = a.slice(2); const v = argv[i + 1]; if (v === undefined || v.startsWith("--")) die(`--${k} needs a value`); flags[k] = v; i++; }
+  if (a.startsWith("--") && SWITCHES.has(a.slice(2))) flags[a.slice(2)] = true;
+  else if (a.startsWith("--")) { const k = a.slice(2); const v = argv[i + 1]; if (v === undefined || v.startsWith("--")) die(`--${k} needs a value`); flags[k] = v; i++; }
   else rest.push(a);
 }
 const list = (v) => String(v || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -385,6 +395,98 @@ async function checkProject() {
   if (problems.length) process.exitCode = 1;
 }
 
-const run = { new: newProject, add: addTasks, archive: archiveTasks, check: checkProject }[cmd];
-if (!run) die("commands: new, add, archive, check (see the top of this file)");
+// The suggested workflows (workflows/*.json), saved for one project, each trigger Off. A file's graph names the
+// project by placeholders: $SPACE (spaces/<the database's id>, and $SPACE/collections/<name>), $BOARD (its first
+// board's link, else the database's) and $PROJECT (its name). Each is checked first: one that fails (a node this
+// Spacesheep doesn't have yet) is left unsaved and listed with why, and the rest are saved.
+const WORKFLOWS = path.join(__dirname, "..", "workflows");
+async function saveWorkflows() {
+  const space = dbArg(rest[0]);
+  const only = list(flags.only);
+  const ss = bridge();
+  const [sp, settingsList] = await all([ss.call("get_space", { space }), listAll(ss, space, "settings")]);
+  let rec = settingsList[0];
+  const s = rec && rec.data;
+  if (!s) die(`${space} has no settings record: is it a Projects database?`);
+  // Workflows can't be read back through this door, so the ids saved before are kept in settings: a save without `on`
+  // writes the trigger Off, and saving over one would switch Off what someone switched On and drop their edits.
+  const had = new Set(Array.isArray(s.workflows) ? s.workflows : []);
+  const id = (sp.space || sp).id, name = String(s.name || s.key), board = (s.boards && s.boards[0] && s.boards[0].url) || s.home || (sp.space || sp).url;
+  const team = flags.team ? { team: flags.team } : {};
+  const vars = { SPACE: `spaces/${id}`, BOARD: board, PROJECT: name };
+  // Filled in the parsed JSON's strings, so a name with quotes or backslashes can't break the graph.
+  const fillIn = (v) => (typeof v === "string" ? v.replace(/\$(SPACE|BOARD|PROJECT)\b/g, (m, k) => vars[k])
+    : Array.isArray(v) ? v.map(fillIn) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fillIn(x)])) : v);
+  const files = fs.readdirSync(WORKFLOWS).filter((f) => f.endsWith(".json")).sort();
+  const every = files.map((f) => JSON.parse(fs.readFileSync(path.join(WORKFLOWS, f), "utf8")));
+  const unknown = only.filter((o) => !every.some((w) => w.id === o));
+  if (unknown.length) die(`--only: no workflow ${unknown.join(", ")} (there are ${every.map((w) => w.id).join(", ")})`);
+  const wfs = every.filter((w) => !only.length || only.includes(w.id));
+  // Checked side by side; saved one at a time (Workflows turns away saves sent together), since a save keeps a
+  // graph with errors in it: only a clean check is saved.
+  // A file's `needs` names node inputs it can't do without ({"spacesheep.record.list": ["contains"]}): a check passes
+  // a value the node doesn't take, and the node then ignores it, so a List without `contains` would list every task.
+  const types = [...new Set(wfs.flatMap((w) => Object.keys(w.needs || {})))];
+  const inputs = Object.fromEntries(await all(types.map(async (t) => {
+    const r = await ss.call("list_node_types", { query: t, ...team }).catch(() => ({}));
+    const found = (r.node_types || []).find((n) => n.type === t);
+    return [t, new Set(found ? found.inputs.map((i) => i.name) : [])];
+  })));
+  const missing = (w) => Object.entries(w.needs || {}).flatMap(([t, names]) => names.filter((n) => !inputs[t].has(n)).map((n) => `${t} has no input ${n} here yet`));
+  const checked = await all(wfs.map(async (w) => {
+    const graph = fillIn(w.graph), wid = `${String(s.key).toLowerCase()}-${w.id}`;
+    const out = { workflow: wid, name: `${name}: ${w.name}`, when: w.when, does: w.does, switch_on: w.switch_on };
+    if (had.has(wid) && !flags.replace) return { ...out, saved: false, already_saved: true };
+    if (missing(w).length) return { ...out, saved: false, why: missing(w) };
+    try {
+      const errors = ((await ss.call("check_workflow", { graph, ...team })).problems || []).filter((p) => p.severity === "error");
+      return errors.length ? { ...out, saved: false, why: errors.map((p) => p.message).slice(0, 4) } : { ...out, graph };
+    } catch (e) { return { ...out, saved: false, why: [e.message.slice(0, 300)] }; }
+  }));
+  const results = [];
+  for (const { graph, ...out } of checked) {
+    if (!graph) { results.push(out); continue; }
+    for (let tries = 0; ; tries++) {
+      try {
+        await ss.call("save_workflow", { workflow: out.workflow, name: out.name, graph, ...team });
+        results.push({ ...out, saved: true, ...(had.has(out.workflow) ? { replaced: true, now: "Off" } : {}) }); break;
+      }
+      catch (e) {
+        if (tries < 3 && /unavailable|try again/i.test(e.message)) { await new Promise((ok) => setTimeout(ok, 2000 * (tries + 1))); continue; }
+        results.push({ ...out, saved: false, why: [e.message.slice(0, 300)] }); break;
+      }
+    }
+  }
+  // Keep what was saved in settings, guarded by its revision: a board claiming a task number at once is read again.
+  const fresh = results.filter((r) => r.saved && !had.has(r.workflow)).map((r) => r.workflow);
+  for (let tries = 0; fresh.length; tries++) {
+    const workflows = [...new Set([...(Array.isArray(rec.data.workflows) ? rec.data.workflows : []), ...fresh])];
+    try { await ss.call("update_record", { space, collection: "settings", record: rec.id, revision: rec.revision, data: { ...rec.data, workflows } }); break; }
+    catch (e) { if (tries > 5 || !/conflict|409|revision/i.test(e.message)) throw e; rec = await ss.call("get_record", { space, collection: "settings", record: rec.id }).then((r) => r.record); }
+  }
+  ss.close();
+  const ids = (f) => results.filter(f).map((r) => r.workflow);
+  process.stdout.write(JSON.stringify({ project: name, saved: ids((r) => r.saved).length, off: true,
+    already_saved: ids((r) => r.already_saved), replaced_now_off: ids((r) => r.replaced), workflows: results, ms: ms() }, null, 2) + "\n");
+  if (results.some((r) => !r.saved && !r.already_saved)) process.exitCode = 1;
+}
+
+// An assignee's row in `sessions`: the session the suggested workflows message about that assignee's tasks. Each row
+// is its author's to change, so one already written for this assignee is updated, else a new one is made.
+async function writeSession() {
+  const space = dbArg(rest[0]);
+  const assignee = String(flags.assignee || "").trim(), session = String(flags.session || "").trim();
+  if (!assignee || !/^[a-z0-9_-]+:\S+$/i.test(session)) die("session needs --assignee (as tasks write it: @ana) and --session <source>:<id> (claude-code:…)");
+  const ss = bridge();
+  const rows = await listAll(ss, space, "sessions");
+  const row = rows.find((r) => r.data && r.data.assignee === assignee);
+  const data = { ...(row ? row.data : {}), assignee, session, last_active: new Date().toISOString() };
+  const r = row ? await ss.call("update_record", { space, collection: "sessions", record: row.id, revision: row.revision, data })
+    : await ss.call("create_record", { space, collection: "sessions", data });
+  ss.close();
+  process.stdout.write(JSON.stringify({ assignee, session, record: (r.record || r).id || (row && row.id), updated: !!row, ms: ms() }, null, 2) + "\n");
+}
+
+const run = { new: newProject, add: addTasks, archive: archiveTasks, check: checkProject, workflows: saveWorkflows, session: writeSession }[cmd];
+if (!run) die("commands: new, add, archive, check, workflows, session (see the top of this file)");
 run().catch((e) => { process.stderr.write(`projects.js ${cmd}: ${e.message}\n`); process.exit(1); });

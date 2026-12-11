@@ -89,6 +89,45 @@ boards into the `archive` collection. **Check** a project: `projects.js check <d
 lists anything that points at nothing (a parent, a blocker or a label), repeated keys, a counter behind the keys, and
 boards that can't write. It can't show you how a board looks: open it.
 
+## Suggested workflows: save them Off
+
+Nine workflows in `workflows/` keep a board moving on its own. Once the board's link is in the person's hands, save
+them all for the project, every one Off:
+
+```
+node <this skill's folder>/assets/projects.js workflows <database @owner/slug or link>
+```
+
+Each is saved as `<key>-<id>` (`cla-todo-assignees`) after a clean check. One that needs a node this Spacesheep doesn't
+have yet is left unsaved, with why. The ids saved go in the settings record's `workflows`, and running it again skips
+them (`already_saved`), so one the person switched On or changed stays as it is. `--replace` saves over them: those
+are then Off again, with the template's graph (`replaced_now_off`); say so. Then tell the person, one line each,
+which to switch on for this project and why (its `switch_on`); they switch it on in Workflows, or ask you to
+(`switch_workflow`).
+
+| # | When | Then |
+|---|---|---|
+| 1 | A task moves to Todo | Each assignee's session is told to pick it up |
+| 2 | A PR naming a task is merged | The task moves to Done (only needed where the repo lacks the GitHub App) |
+| 3 | A PR naming a task is opened | The task moves to In review, and the PR joins its links |
+| 4 | A task moves to In review | Each reviewer's session is asked to review it |
+| 5 | A task moves to Done | The sessions of the tasks it blocked hear they're unblocked |
+| 6 | A session needs you | A bell names the task it's on |
+| 7 | Every day at 9 | A bell with what moved since yesterday (needs a model key) |
+| 8 | Every day at 10 | Tasks In progress and unchanged for 2 days: their sessions are asked where they stand |
+| 9 | A GitHub issue is opened | A new task in Backlog with the next key |
+
+A session is reached through the database's `sessions` collection: one record per assignee, `{"assignee": "@ana",
+"session": "claude-code:<id>"}`, the assignee written as tasks write it. With no record for an assignee, that run
+stops there and messages nobody.
+
+No shell: for each file in `workflows/`, replace `$SPACE` with `spaces/<the database's id>`, `$BOARD` with the board's
+link and `$PROJECT` with the project's name. Then `check_workflow` its `graph` and `save_workflow` it, one at a time
+(`workflow` = `<key>-<id>`, no `on`). Skip any id already in the settings record's `workflows`: a save without `on`
+switches it Off. Save only a graph with no errors: a save keeps one that has them. Skip one whose `needs` names an
+input its node doesn't have in `list_node_types`: the node would ignore it. Then add the ids you saved to `workflows`
+with `update_record` (the whole data and the `revision` you read).
+
 ## No shell (a chat connector, Shepherd)
 
 Do the same with the MCP tools, each step as soon as what it needs exists, side by side:
@@ -116,6 +155,11 @@ id. `check` says when this is needed. Until then a board says a file didn't uplo
 - Make one task: read the settings record, `update_record` it to `next + 1` with the `revision` you read, then
   `create_record` in `tasks` with `key` = `<key>-<the number you took>`. A conflict means someone took that number:
   read again and take the next. (`projects.js add` does this for you.)
+- Taking a task (it's assigned to you, or you move it to In progress): write your row in `sessions`, or update it, so
+  the workflows above reach you. `node <this skill's folder>/assets/projects.js session <database> --assignee @you
+  --session claude-code:<id>`; or with the MCP tools, `create_record` in `sessions` `{"assignee", "session",
+  "last_active"}` (`assignee` as tasks write it, `session` = `<source>:<id>`), or `update_record` your row if one has
+  that assignee.
 - A task turns out to wait on another: add the other's key to its `blocked_by` in the same update.
 - Moving a task between columns sets `state`, and `rank` to text that sorts between its new neighbours.
 - Done means the `done_when` evidence exists: link it in `links` before setting `state` to `done`. A link may be a

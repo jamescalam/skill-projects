@@ -1,0 +1,90 @@
+{
+  "id": "issue-triage",
+  "name": "GitHub issue: a new task in Triage",
+  "when": "A GitHub issue is opened",
+  "does": "Makes a task in Backlog (triage) with the next key, linking the issue",
+  "switch_on": "when issues on the repo should land on this board",
+  "graph": {
+    "nodes": [
+      {
+        "id": "opened",
+        "type": "integration.github.issue.opened",
+        "values": {
+          "space": "$SPACE",
+          "active": "off"
+        }
+      },
+      {
+        "id": "settings",
+        "type": "spacesheep.record.list",
+        "values": {
+          "collection": "$SPACE/collections/settings",
+          "limit": 1
+        }
+      },
+      {
+        "id": "claim",
+        "type": "spacesheep.record.next_number",
+        "values": {
+          "record": "{{ settings.records.0 }}",
+          "collection": "$SPACE/collections/settings",
+          "field": "next",
+          "by": 1
+        },
+        "refInputs": [
+          {
+            "name": "settings.records"
+          }
+        ]
+      },
+      {
+        "id": "task",
+        "type": "spacesheep.record.create",
+        "values": {
+          "collection": "$SPACE/collections/tasks",
+          "fields": {
+            "key": "{{ claim.record.key }}-{{ claim.number }}",
+            "title": "{{ opened.title }}",
+            "state": "backlog",
+            "body": "Opened on GitHub by {{ opened.author }}: {{ opened.url }}",
+            "links": [
+              {
+                "url": "{{ opened.url }}",
+                "title": "{{ opened.title }}",
+                "state": "open"
+              }
+            ]
+          }
+        },
+        "refInputs": [
+          {
+            "name": "claim.record"
+          },
+          {
+            "name": "claim.number"
+          },
+          {
+            "name": "opened.title"
+          },
+          {
+            "name": "opened.author"
+          },
+          {
+            "name": "opened.url"
+          }
+        ]
+      }
+    ],
+    "wires": [
+      {"from": {"node": "opened", "port": "then"}, "to": {"node": "settings", "port": "in"}},
+      {"from": {"node": "settings", "port": "then"}, "to": {"node": "claim", "port": "in"}},
+      {"from": {"node": "claim", "port": "then"}, "to": {"node": "task", "port": "in"}},
+      {"from": {"node": "settings", "port": "records"}, "to": {"node": "claim", "port": "settings.records"}},
+      {"from": {"node": "claim", "port": "record"}, "to": {"node": "task", "port": "claim.record"}},
+      {"from": {"node": "claim", "port": "number"}, "to": {"node": "task", "port": "claim.number"}},
+      {"from": {"node": "opened", "port": "title"}, "to": {"node": "task", "port": "opened.title"}},
+      {"from": {"node": "opened", "port": "author"}, "to": {"node": "task", "port": "opened.author"}},
+      {"from": {"node": "opened", "port": "url"}, "to": {"node": "task", "port": "opened.url"}}
+    ]
+  }
+}

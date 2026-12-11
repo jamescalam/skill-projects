@@ -1,0 +1,54 @@
+{
+  "id": "pr-merged-done",
+  "name": "PR merged: its tasks to Done",
+  "when": "A pull request naming a task's key is merged",
+  "does": "Moves each task it names to Done",
+  "switch_on": "when the repo has no Spacesheep GitHub App (with the App, a merge moves its tasks to Done already)",
+  "graph": {
+    "nodes": [
+      {
+        "id": "merged",
+        "type": "integration.github.pr.merged",
+        "values": {
+          "space": "$SPACE",
+          "names": "$SPACE/collections/tasks",
+          "key": "key",
+          "active": "off"
+        }
+      },
+      {
+        "id": "each",
+        "type": "flow.for_each",
+        "values": {
+          "items": "{{ merged.matched }}"
+        },
+        "refInputs": [
+          {
+            "name": "merged.matched"
+          }
+        ]
+      },
+      {
+        "id": "done",
+        "type": "spacesheep.record.update",
+        "values": {
+          "record": "{{ each.item }}",
+          "fields": {
+            "state": "done"
+          }
+        },
+        "refInputs": [
+          {
+            "name": "each.item"
+          }
+        ]
+      }
+    ],
+    "wires": [
+      {"from": {"node": "merged", "port": "then"}, "to": {"node": "each", "port": "run"}},
+      {"from": {"node": "each", "port": "each"}, "to": {"node": "done", "port": "in"}},
+      {"from": {"node": "merged", "port": "matched"}, "to": {"node": "each", "port": "merged.matched"}},
+      {"from": {"node": "each", "port": "item"}, "to": {"node": "done", "port": "each.item"}}
+    ]
+  }
+}

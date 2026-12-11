@@ -1,0 +1,87 @@
+{
+  "id": "todo-assignees",
+  "name": "Todo: message the assignees",
+  "when": "A task moves to Todo",
+  "does": "Messages each assignee's linked session to pick it up",
+  "switch_on": "when agents with linked sessions take tasks from this board",
+  "graph": {
+    "nodes": [
+      {
+        "id": "changed",
+        "type": "spacesheep.record.changed",
+        "values": {
+          "collection": "$SPACE/collections/tasks",
+          "field": "state",
+          "to": "todo",
+          "active": "off"
+        }
+      },
+      {
+        "id": "each",
+        "type": "flow.for_each",
+        "values": {
+          "items": "{{ changed.record.assignees }}"
+        },
+        "refInputs": [
+          {
+            "name": "changed.record"
+          }
+        ]
+      },
+      {
+        "id": "find",
+        "type": "spacesheep.record.find",
+        "values": {
+          "collection": "$SPACE/collections/sessions",
+          "field": "assignee",
+          "equals": "{{ each.item }}"
+        },
+        "refInputs": [
+          {
+            "name": "each.item"
+          }
+        ]
+      },
+      {
+        "id": "get",
+        "type": "spacesheep.session.get",
+        "values": {
+          "session": "{{ find.data.session }}"
+        },
+        "refInputs": [
+          {
+            "name": "find.data"
+          }
+        ]
+      },
+      {
+        "id": "tell",
+        "type": "spacesheep.session.message",
+        "values": {
+          "text": "{{ changed.record.key }} · {{ changed.record.title }} is in Todo and you're on it ({{ each.item }}). Pick it up when you're free: $BOARD",
+          "space": "$SPACE"
+        },
+        "refInputs": [
+          {
+            "name": "changed.record"
+          },
+          {
+            "name": "each.item"
+          }
+        ]
+      }
+    ],
+    "wires": [
+      {"from": {"node": "changed", "port": "then"}, "to": {"node": "each", "port": "run"}},
+      {"from": {"node": "each", "port": "each"}, "to": {"node": "find", "port": "in"}},
+      {"from": {"node": "find", "port": "then"}, "to": {"node": "get", "port": "in"}},
+      {"from": {"node": "get", "port": "then"}, "to": {"node": "tell", "port": "in"}},
+      {"from": {"node": "get", "port": "session"}, "to": {"node": "tell", "port": "session"}},
+      {"from": {"node": "changed", "port": "record"}, "to": {"node": "each", "port": "changed.record"}},
+      {"from": {"node": "each", "port": "item"}, "to": {"node": "find", "port": "each.item"}},
+      {"from": {"node": "find", "port": "data"}, "to": {"node": "get", "port": "find.data"}},
+      {"from": {"node": "changed", "port": "record"}, "to": {"node": "tell", "port": "changed.record"}},
+      {"from": {"node": "each", "port": "item"}, "to": {"node": "tell", "port": "each.item"}}
+    ]
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "id": "done-unblocks",
+  "name": "Done: tell the tasks it was blocking",
+  "when": "A task moves to Done",
+  "does": "Messages the assignees' sessions of every task it was blocking: unblocked",
+  "switch_on": "when tasks on this board have blocked_by set",
+  "needs": {
+    "spacesheep.record.list": [
+      "contains"
+    ]
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "changed",
+        "type": "spacesheep.record.changed",
+        "values": {
+          "collection": "$SPACE/collections/tasks",
+          "field": "state",
+          "to": "done",
+          "active": "off"
+        }
+      },
+      {
+        "id": "waiting",
+        "type": "spacesheep.record.list",
+        "values": {
+          "collection": "$SPACE/collections/tasks",
+          "field": "blocked_by",
+          "contains": "{{ changed.record.key }}",
+          "limit": 200
+        },
+        "refInputs": [
+          {
+            "name": "changed.record"
+          }
+        ]
+      },
+      {
+        "id": "blocked",
+        "type": "flow.for_each",
+        "values": {
+          "items": "{{ waiting.records }}"
+        },
+        "refInputs": [
+          {
+            "name": "waiting.records"
+          }
+        ]
+      },
+      {
+        "id": "aeach",
+        "type": "flow.for_each",
+        "values": {
+          "items": "{{ blocked.item.assignees }}"
+        },
+        "refInputs": [
+          {
+            "name": "blocked.item"
+          }
+        ]
+      },
+      {
+        "id": "afind",
+        "type": "spacesheep.record.find",
+        "values": {
+          "collection": "$SPACE/collections/sessions",
+          "field": "assignee",
+          "equals": "{{ aeach.item }}"
+        },
+        "refInputs": [
+          {
+            "name": "aeach.item"
+          }
+        ]
+      },
+      {
+        "id": "aget",
+        "type": "spacesheep.session.get",
+        "values": {
+          "session": "{{ afind.data.session }}"
+        },
+        "refInputs": [
+          {
+            "name": "afind.data"
+          }
+        ]
+      },
+      {
+        "id": "atell",
+        "type": "spacesheep.session.message",
+        "values": {
+          "text": "{{ changed.record.key }} is done, so {{ blocked.item.key }} · {{ blocked.item.title }} isn't waiting on it any more ({{ aeach.item }}). $BOARD",
+          "space": "$SPACE"
+        },
+        "refInputs": [
+          {
+            "name": "changed.record"
+          },
+          {
+            "name": "blocked.item"
+          },
+          {
+            "name": "aeach.item"
+          }
+        ]
+      }
+    ],
+    "wires": [
+      {"from": {"node": "changed", "port": "then"}, "to": {"node": "waiting", "port": "in"}},
+      {"from": {"node": "waiting", "port": "then"}, "to": {"node": "blocked", "port": "run"}},
+      {"from": {"node": "blocked", "port": "each"}, "to": {"node": "aeach", "port": "run"}},
+      {"from": {"node": "aeach", "port": "each"}, "to": {"node": "afind", "port": "in"}},
+      {"from": {"node": "afind", "port": "then"}, "to": {"node": "aget", "port": "in"}},
+      {"from": {"node": "aget", "port": "then"}, "to": {"node": "atell", "port": "in"}},
+      {"from": {"node": "aget", "port": "session"}, "to": {"node": "atell", "port": "session"}},
+      {"from": {"node": "changed", "port": "record"}, "to": {"node": "waiting", "port": "changed.record"}},
+      {"from": {"node": "waiting", "port": "records"}, "to": {"node": "blocked", "port": "waiting.records"}},
+      {"from": {"node": "blocked", "port": "item"}, "to": {"node": "aeach", "port": "blocked.item"}},
+      {"from": {"node": "aeach", "port": "item"}, "to": {"node": "afind", "port": "aeach.item"}},
+      {"from": {"node": "afind", "port": "data"}, "to": {"node": "aget", "port": "afind.data"}},
+      {"from": {"node": "changed", "port": "record"}, "to": {"node": "atell", "port": "changed.record"}},
+      {"from": {"node": "blocked", "port": "item"}, "to": {"node": "atell", "port": "blocked.item"}},
+      {"from": {"node": "aeach", "port": "item"}, "to": {"node": "atell", "port": "aeach.item"}}
+    ]
+  }
+}
