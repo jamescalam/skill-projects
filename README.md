@@ -8,6 +8,7 @@ How an agent runs a project on Spacesheep: one space holds the tasks as records,
 |---|---|
 | `projects/SKILL.md` | The skill: how an agent runs a project on Spacesheep |
 | `projects/references/task-shape.md` | The task shape every project's records hold |
+| `projects/workflows/` | The suggested workflows, one graph each, saved Off for a project by `projects.js workflows` |
 | `proto/task.proto` | The same shape as a protobuf message. Outside the skill folder, so it never enters a version |
 | `projects/spacesheep.yaml` | The title, emoji and tags people see in Spacesheep |
 | `README.md`, `CHANGELOG.md`, `LICENSE`, `.github/` | The repo's own files. They never enter a version |

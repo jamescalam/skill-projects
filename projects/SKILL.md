@@ -89,6 +89,41 @@ boards into the `archive` collection. **Check** a project: `projects.js check <d
 lists anything that points at nothing (a parent, a blocker or a label), repeated keys, a counter behind the keys, and
 boards that can't write. It can't show you how a board looks: open it.
 
+## Suggested workflows: save them Off
+
+Nine workflows in `workflows/` keep a board moving on its own. Once the board's link is in the person's hands, save
+them all for the project, every one Off:
+
+```
+node <this skill's folder>/assets/projects.js workflows <database @owner/slug or link>
+```
+
+Each is saved as `<key>-<id>` (`cla-todo-assignees`) after a clean check. One that needs a node this Spacesheep doesn't
+have yet is left unsaved, with why. Running it again saves new versions, Off again. Then tell the person, one line each,
+which to switch on for this project and why (its `switch_on`); they switch it on in Workflows, or ask you to
+(`switch_workflow`).
+
+| # | When | Then |
+|---|---|---|
+| 1 | A task moves to Todo | Each assignee's session is told to pick it up |
+| 2 | A PR naming a task is merged | The task moves to Done (only needed where the repo lacks the GitHub App) |
+| 3 | A PR naming a task is opened | The task moves to In review, and the PR joins its links |
+| 4 | A task moves to In review | Each reviewer's session is asked to review it |
+| 5 | A task moves to Done | The sessions of the tasks it blocked hear they're unblocked |
+| 6 | A session needs you | A bell names the task it's on |
+| 7 | Every day at 9 | A bell with what moved since yesterday (needs a model key) |
+| 8 | Every day at 10 | Tasks In progress and unchanged for 2 days: their sessions are asked where they stand |
+| 9 | A GitHub issue is opened | A new task in Backlog with the next key |
+
+A session is reached through the database's `sessions` collection: one record per assignee, `{"assignee": "@ana",
+"session": "claude-code:<id>"}`, the assignee written as tasks write it. With no record for an assignee, that run
+stops there and messages nobody.
+
+No shell: for each file in `workflows/`, replace `$SPACE` with `spaces/<the database's id>`, `$BOARD` with the board's
+link and `$PROJECT` with the project's name. Then `check_workflow` its `graph` and `save_workflow` it, one at a time
+(`workflow` = `<key>-<id>`, no `on`). Save only a graph with no errors: a save keeps one that has them. Skip one whose
+`needs` names an input its node doesn't have in `list_node_types`: the node would ignore it.
+
 ## No shell (a chat connector, Shepherd)
 
 Do the same with the MCP tools, each step as soon as what it needs exists, side by side:

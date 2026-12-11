@@ -1,0 +1,121 @@
+{
+  "id": "needs-you-bell",
+  "name": "A session needs you: a bell naming its task",
+  "when": "One of your linked sessions needs you",
+  "does": "Sends you a bell naming the In progress task of that session's assignee",
+  "switch_on": "when you want a bell, not just the session's own notice, naming the task an agent is stuck on",
+  "needs": {
+    "spacesheep.record.list": [
+      "contains"
+    ]
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "asks",
+        "type": "spacesheep.session.changed",
+        "values": {
+          "state": "needs_you",
+          "active": "off"
+        }
+      },
+      {
+        "id": "who",
+        "type": "spacesheep.record.find",
+        "values": {
+          "collection": "$SPACE/collections/sessions",
+          "field": "session",
+          "equals": "{{ asks.session }}"
+        },
+        "refInputs": [
+          {
+            "name": "asks.session"
+          }
+        ]
+      },
+      {
+        "id": "theirs",
+        "type": "spacesheep.record.list",
+        "values": {
+          "collection": "$SPACE/collections/tasks",
+          "field": "assignees",
+          "contains": "{{ who.data.assignee }}",
+          "limit": 200
+        },
+        "refInputs": [
+          {
+            "name": "who.data"
+          }
+        ]
+      },
+      {
+        "id": "each",
+        "type": "flow.for_each",
+        "values": {
+          "items": "{{ theirs.records }}"
+        },
+        "refInputs": [
+          {
+            "name": "theirs.records"
+          }
+        ]
+      },
+      {
+        "id": "doing",
+        "type": "flow.router",
+        "values": {
+          "value": "{{ each.item }}",
+          "routes": [
+            {
+              "port": "doing",
+              "when": {
+                "path": "state",
+                "equals": "in_progress"
+              }
+            }
+          ]
+        },
+        "refInputs": [
+          {
+            "name": "each.item"
+          }
+        ]
+      },
+      {
+        "id": "bell",
+        "type": "spacesheep.notification.send",
+        "values": {
+          "title": "{{ each.item.key }} needs you",
+          "icon": "🔔",
+          "space": "$SPACE",
+          "text": "{{ who.data.assignee }} is waiting on you on {{ each.item.title }}: {{ asks.last_message }}"
+        },
+        "refInputs": [
+          {
+            "name": "each.item"
+          },
+          {
+            "name": "who.data"
+          },
+          {
+            "name": "asks.last_message"
+          }
+        ]
+      }
+    ],
+    "wires": [
+      {"from": {"node": "asks", "port": "then"}, "to": {"node": "who", "port": "in"}},
+      {"from": {"node": "who", "port": "then"}, "to": {"node": "theirs", "port": "in"}},
+      {"from": {"node": "theirs", "port": "then"}, "to": {"node": "each", "port": "run"}},
+      {"from": {"node": "each", "port": "each"}, "to": {"node": "doing", "port": "run"}},
+      {"from": {"node": "doing", "port": "doing"}, "to": {"node": "bell", "port": "in"}},
+      {"from": {"node": "asks", "port": "session"}, "to": {"node": "who", "port": "asks.session"}},
+      {"from": {"node": "who", "port": "data"}, "to": {"node": "theirs", "port": "who.data"}},
+      {"from": {"node": "theirs", "port": "records"}, "to": {"node": "each", "port": "theirs.records"}},
+      {"from": {"node": "each", "port": "item"}, "to": {"node": "doing", "port": "each.item"}},
+      {"from": {"node": "each", "port": "item"}, "to": {"node": "bell", "port": "each.item"}},
+      {"from": {"node": "who", "port": "data"}, "to": {"node": "bell", "port": "who.data"}},
+      {"from": {"node": "asks", "port": "last_message"}, "to": {"node": "bell", "port": "asks.last_message"}}
+    ]
+  }
+}

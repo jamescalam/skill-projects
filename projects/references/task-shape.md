@@ -1,6 +1,6 @@
 # The task shape
 
-A project is one database space with four shared collections, and an archive. The repo's `proto/task.proto` is the same shape as
+A project is one database space with four shared collections, an archive, and its assignees' sessions. The repo's `proto/task.proto` is the same shape as
 protobuf messages.
 
 | Collection | One record per | Holds |
@@ -9,6 +9,7 @@ protobuf messages.
 | `labels` | label | `{name, color}`: a task names its labels by record id, so a rename reaches every card |
 | `settings` | project (exactly one) | `{key, name, next, home, boards, sprints}`: the project key, the next task number, where the project lives, its sprints |
 | `files` | part of a file on a task | `{name, part, parts, data}`: up to 23,000 bytes of a file, base64. A task's link names its parts' record ids |
+| `sessions` | assignee with a linked session | `{assignee, session, last_active}`: `assignee` as tasks write it (`@ana`), `session` as `<source>:<id>` (`claude-code:…`). Private to whoever wrote each row; the suggested workflows find an assignee's session here |
 | `archive` | finished task | Tasks taken off the boards (`projects.js archive`), same shape. Boards don't load it; keys there stay taken |
 
 ## A task

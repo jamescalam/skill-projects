@@ -1,0 +1,140 @@
+{
+  "id": "pr-opened-review",
+  "name": "PR opened: its tasks to In review",
+  "when": "A pull request naming a task's key is opened",
+  "does": "Moves each task it names to In review and adds the PR to its links",
+  "switch_on": "when work on this board lands as pull requests that name task keys",
+  "graph": {
+    "nodes": [
+      {
+        "id": "pr",
+        "type": "integration.github.pr.changed",
+        "values": {
+          "space": "$SPACE",
+          "names": "$SPACE/collections/tasks",
+          "key": "key",
+          "active": "off"
+        }
+      },
+      {
+        "id": "open",
+        "type": "flow.router",
+        "values": {
+          "value": "{{ pr.state }}",
+          "routes": [
+            {
+              "port": "open",
+              "when": {
+                "equals": "open"
+              }
+            }
+          ]
+        },
+        "refInputs": [
+          {
+            "name": "pr.state"
+          }
+        ]
+      },
+      {
+        "id": "each",
+        "type": "flow.for_each",
+        "values": {
+          "items": "{{ pr.matched }}"
+        },
+        "refInputs": [
+          {
+            "name": "pr.matched"
+          }
+        ]
+      },
+      {
+        "id": "waiting",
+        "type": "flow.router",
+        "values": {
+          "value": "{{ each.item }}",
+          "routes": [
+            {
+              "port": "move",
+              "when": {
+                "path": "state",
+                "in": [
+                  "backlog",
+                  "todo",
+                  "in_progress"
+                ]
+              }
+            }
+          ]
+        },
+        "refInputs": [
+          {
+            "name": "each.item"
+          }
+        ]
+      },
+      {
+        "id": "link",
+        "type": "spacesheep.list.add",
+        "values": {
+          "list": "{{ each.item.links }}",
+          "item": {
+            "url": "{{ pr.url }}",
+            "title": "{{ pr.title }}",
+            "state": "{{ pr.state }}"
+          },
+          "unique": true
+        },
+        "refInputs": [
+          {
+            "name": "each.item"
+          },
+          {
+            "name": "pr.url"
+          },
+          {
+            "name": "pr.title"
+          },
+          {
+            "name": "pr.state"
+          }
+        ]
+      },
+      {
+        "id": "review",
+        "type": "spacesheep.record.update",
+        "values": {
+          "record": "{{ each.item }}",
+          "fields": {
+            "state": "in_review",
+            "links": "{{ link.list }}"
+          }
+        },
+        "refInputs": [
+          {
+            "name": "each.item"
+          },
+          {
+            "name": "link.list"
+          }
+        ]
+      }
+    ],
+    "wires": [
+      {"from": {"node": "pr", "port": "then"}, "to": {"node": "open", "port": "run"}},
+      {"from": {"node": "open", "port": "open"}, "to": {"node": "each", "port": "run"}},
+      {"from": {"node": "each", "port": "each"}, "to": {"node": "waiting", "port": "run"}},
+      {"from": {"node": "waiting", "port": "move"}, "to": {"node": "link", "port": "in"}},
+      {"from": {"node": "link", "port": "then"}, "to": {"node": "review", "port": "in"}},
+      {"from": {"node": "pr", "port": "state"}, "to": {"node": "open", "port": "pr.state"}},
+      {"from": {"node": "pr", "port": "matched"}, "to": {"node": "each", "port": "pr.matched"}},
+      {"from": {"node": "each", "port": "item"}, "to": {"node": "waiting", "port": "each.item"}},
+      {"from": {"node": "each", "port": "item"}, "to": {"node": "link", "port": "each.item"}},
+      {"from": {"node": "pr", "port": "url"}, "to": {"node": "link", "port": "pr.url"}},
+      {"from": {"node": "pr", "port": "title"}, "to": {"node": "link", "port": "pr.title"}},
+      {"from": {"node": "pr", "port": "state"}, "to": {"node": "link", "port": "pr.state"}},
+      {"from": {"node": "each", "port": "item"}, "to": {"node": "review", "port": "each.item"}},
+      {"from": {"node": "link", "port": "list"}, "to": {"node": "review", "port": "link.list"}}
+    ]
+  }
+}

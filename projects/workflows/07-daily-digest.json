@@ -1,0 +1,77 @@
+{
+  "id": "daily-digest",
+  "name": "Every day at 9: what moved",
+  "when": "Every day at 09:00",
+  "does": "A bell with a short digest of what moved on the board since yesterday",
+  "switch_on": "when you want a morning summary of the board (it needs a model key in Settings → Agent)",
+  "graph": {
+    "nodes": [
+      {
+        "id": "morning",
+        "type": "spacesheep.schedule.daily",
+        "values": {
+          "time": "09:00",
+          "active": "off"
+        }
+      },
+      {
+        "id": "since",
+        "type": "spacesheep.time",
+        "values": {
+          "ago": "1d"
+        }
+      },
+      {
+        "id": "tasks",
+        "type": "spacesheep.record.list",
+        "values": {
+          "collection": "$SPACE/collections/tasks",
+          "limit": 200
+        }
+      },
+      {
+        "id": "digest",
+        "type": "spacesheep.model.ask",
+        "values": {
+          "system": "You write a project's morning digest: at most 6 short lines, plain text, no headings. Each line: the task's key and title, then where it moved (started, in review, done, new, dropped). Busiest first. If nothing changed in the window, answer exactly: Nothing moved.",
+          "prompt": "The tasks of $PROJECT, as JSON. `_revision` is when each last changed, in ms since 1970 UTC; `state` is where it is now. Tell what changed after {{ since.time }} (in ms: {{ since.ms }}).\n\n{{ tasks.records }}"
+        },
+        "refInputs": [
+          {
+            "name": "since.time"
+          },
+          {
+            "name": "since.ms"
+          },
+          {
+            "name": "tasks.records"
+          }
+        ]
+      },
+      {
+        "id": "bell",
+        "type": "spacesheep.notification.send",
+        "values": {
+          "title": "$PROJECT: since yesterday",
+          "text": "{{ digest.text }}",
+          "icon": "🗂️",
+          "space": "$SPACE"
+        },
+        "refInputs": [
+          {
+            "name": "digest.text"
+          }
+        ]
+      }
+    ],
+    "wires": [
+      {"from": {"node": "morning", "port": "then"}, "to": {"node": "tasks", "port": "in"}},
+      {"from": {"node": "tasks", "port": "then"}, "to": {"node": "digest", "port": "in"}},
+      {"from": {"node": "digest", "port": "then"}, "to": {"node": "bell", "port": "in"}},
+      {"from": {"node": "since", "port": "time"}, "to": {"node": "digest", "port": "since.time"}},
+      {"from": {"node": "since", "port": "ms"}, "to": {"node": "digest", "port": "since.ms"}},
+      {"from": {"node": "tasks", "port": "records"}, "to": {"node": "digest", "port": "tasks.records"}},
+      {"from": {"node": "digest", "port": "text"}, "to": {"node": "bell", "port": "digest.text"}}
+    ]
+  }
+}
