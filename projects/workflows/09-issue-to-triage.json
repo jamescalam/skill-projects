@@ -27,6 +27,7 @@
         "type": "spacesheep.record.next_number",
         "values": {
           "record": "{{ settings.records.0 }}",
+          "collection": "$SPACE/collections/settings",
           "field": "next",
           "by": 1
         },
