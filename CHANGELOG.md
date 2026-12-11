@@ -7,6 +7,8 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-11
+
 ### Added
 
 - A `sessions` collection on the database: one record per assignee, `{assignee, session, last_active}`, naming the coding session that works for them. The Automations panel writes it, and workflows read it to message an assignee's session.
@@ -92,6 +94,7 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 - The database page lists the boards, where things stand and the last changes.
 
 [unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.4.1...HEAD
+[1.5.0]: https://github.com/jamescalam/skill-projects/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/jamescalam/skill-projects/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/jamescalam/skill-projects/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/jamescalam/skill-projects/compare/v1.3.1...v1.3.2
