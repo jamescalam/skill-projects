@@ -106,7 +106,7 @@ Labels already stored keep their colours.
 `sprints` is optional: a board filters by sprint once any exists, and offers "This sprint" when one's dates hold today.
 
 `workflows` lists the suggested workflows saved for the project (`<key>-<id>`), and `workflow_cards` has one card each,
-which the board's Workflows tab shows: `{"id": "cla-todo-assignees", "key": "todo-assignees", "name", "when", "does",
+which the board's Workflows view shows: `{"id": "cla-todo-assignees", "key": "todo-assignees", "name", "when", "does",
 "switch_on"}`, the words from its file in `workflows/`. `projects.js workflows` writes both, merging cards by `id`;
 both are optional.
 

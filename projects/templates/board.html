@@ -30,6 +30,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .seg button{border:0;background:none;padding:4px 10px;min-height:32px;cursor:pointer;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600}
 .btn{border:1px solid var(--rule);background:var(--surface);border-radius:var(--radius);padding:4px 10px;min-height:32px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
 .btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .btn.primary .kbd{color:inherit;border-color:currentColor}
 .kbd{font:12px ui-monospace,monospace;border:1px solid var(--rule);border-radius:4px;padding:0 5px;color:var(--muted)}
@@ -229,7 +230,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
 .kids .t{flex:1;min-width:0}
 .kids .n{color:var(--muted);white-space:nowrap}
 @media (pointer:coarse){.kbd{display:none}}
-@media (max-width:639px){#cmd-btn{display:none}}
+@media (max-width:639px){#cmd-btn,.bar>.kbd,#wf-btn .wf-l{display:none}}
 .ro #new-btn{display:none}
 .ro .card{cursor:pointer}
 .ro .panel [data-f]:disabled{opacity:1;color:inherit;-webkit-text-fill-color:currentColor;border-color:transparent;background:none;appearance:none;cursor:default;resize:none}
@@ -325,8 +326,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
 /* /panel */
 .gate{margin:48px auto;max-width:520px;padding:16px;text-align:center;color:var(--muted)}
 @container (min-width:900px){
-  /* The columns show every status, so the tabs are just Workflows; on it, the status tabs come back to return. */
-  .tabs:not(.wf) [data-tab]:not([data-tab="workflows"]){display:none}
+  .tabs{display:none}
   .col[data-hide]{display:block}
   .cols{grid-template-columns:repeat(5,minmax(0,1fr))}
   .split.open{grid-template-columns:1fr}
@@ -355,6 +355,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   <select class="pick" id="sprint" aria-label="Sprint" hidden></select>
   <span class="grow"></span>
   <button type="button" class="btn" id="cmd-btn">Command menu <span class="kbd">⌘K</span></button>
+  <button type="button" class="btn" id="wf-btn" aria-pressed="false" aria-label="Workflows" title="Workflows (⇧W)">Workflows</button>
   <button type="button" class="btn primary" id="new-btn">New task <span class="kbd">N</span></button>
 </div>
 <div class="filters" id="filters" role="region" aria-label="Filters" hidden></div>
@@ -727,11 +728,10 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   }
   function drawTabs() {
     var tabs = $("tabs");
-    if (view.mode !== "board") { tabs.innerHTML = ""; return; }
+    if (view.mode !== "board" || view.tab === "workflows") { tabs.innerHTML = ""; return; }
     tabs.innerHTML = STATES.map(function (s) {
       return '<button type="button" role="tab" data-tab="' + s[0] + '" aria-selected="' + (view.tab === s[0]) + '">' + icon("st-" + s[0], 14) + esc(s[1]) + ' <span class="count">' + count(s[0]) + "</span></button>";
-    }).join("") + '<button type="button" role="tab" data-tab="workflows" aria-selected="' + (view.tab === "workflows") + '" title="Workflows: ' + wfCards().length + ' saved">' + icon("workflows", 14) + 'Workflows <span class="count">' + wfCards().length + "</span></button>";
-    tabs.classList.toggle("wf", view.tab === "workflows");
+    }).join("");
     var on = tabs.querySelector('[aria-selected="true"]');
     if (on && (on.offsetLeft < tabs.scrollLeft || on.offsetLeft + on.offsetWidth > tabs.scrollLeft + tabs.clientWidth)) tabs.scrollLeft = on.offsetLeft - 16;
   }
@@ -876,7 +876,11 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   function draw() {
     if (!loaded) return;
     reindex(); drawPick(); drawSprint();
-    $("v-board").setAttribute("aria-pressed", view.mode === "board");
+    var onWf = view.mode === "board" && view.tab === "workflows";
+    $("v-board").setAttribute("aria-pressed", view.mode === "board" && !onWf);
+    $("wf-btn").setAttribute("aria-pressed", onWf);
+    $("wf-btn").setAttribute("aria-label", "Workflows, " + wfCards().length + " saved");
+    $("wf-btn").innerHTML = icon("workflows", 14) + '<span class="wf-l">Workflows</span> <span class="count">' + wfCards().length + "</span>";
     $("v-list").setAttribute("aria-pressed", view.mode === "list");
     $("v-epics").setAttribute("aria-pressed", view.mode === "epics");
     drawTabs(); drawFilters();
@@ -1589,7 +1593,9 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   // --- Clicks, tabs and drag. ---
   // Board from the Workflows tab goes back to the tasks.
   $("v-board").onclick = function () { if (view.mode === "board" && view.tab === "workflows") { view.tab = "todo"; writeHash(); } setMode("board"); };
-  $("v-list").onclick = function () { setMode("list"); };
+  $("v-list").onclick = function () { if (view.tab === "workflows") { view.tab = "todo"; writeHash(); } setMode("list"); };
+  // Workflows is its own view, beside the board's; pressed again, it goes back to the tasks.
+  $("wf-btn").onclick = function () { var on = view.mode === "board" && view.tab === "workflows"; view.mode = "board"; view.tab = on ? "todo" : "workflows"; keepView(); writeHash(on ? undefined : "workflows"); draw(); };
   $("v-epics").onclick = function () { setMode("epics"); };
   $("pick").onchange = function () { pickEpic(this.value); };
   $("sprint").onchange = function () { view.sprint = this.value; keepView(); draw(); };

@@ -103,7 +103,7 @@ node <this skill's folder>/assets/projects.js workflows <database @owner/slug or
 Each is saved as `<key>-<id>` (`cla-todo-assignees`) after a clean check. One that needs a node this Spacesheep doesn't
 have yet is left unsaved, with why. The ids saved go in the settings record's `workflows`, and running it again skips
 them (`already_saved`), so one the person switched On or changed stays as it is. Each saved one gets a card in its
-`workflow_cards`, which the board's Workflows tab lists. `--replace` saves over them: those
+`workflow_cards`, which the board's Workflows view lists. `--replace` saves over them: those
 are then Off again, with the template's graph (`replaced_now_off`); say so. Then tell the person, one line each,
 which to switch on for this project and why (its `switch_on`); they switch it on in Workflows, or ask you to
 (`switch_workflow`).
@@ -180,8 +180,8 @@ id. `check` says when this is needed. Until then a board says a file didn't uplo
 
 ## The board
 
-Kanban columns with counts (Backlog, Todo, In progress, In review, Done folded to one line), a Workflows tab after
-them (the project's saved workflows from `workflow_cards`, each linking to Workflows to switch it on; the nine
+Kanban columns with counts (Backlog, Todo, In progress, In review, Done folded to one line), a Workflows view from
+the bar's Workflows button (the project's saved workflows from `workflow_cards`, each linking to Workflows to switch it on; the nine
 suggestions and how to save them when none are), a task opened in a panel
 beside the board (its description shows addresses by name; Links under it list PRs, spaces, pages and files, with
 paste, drop or + to add), Board and List (⌘B), Epics (⇧E) and a filter by epic once any task has a `parent`, a command menu showing every key (⌘K), and N for a new task. A change shows on
