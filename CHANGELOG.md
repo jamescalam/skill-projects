@@ -7,6 +7,10 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+### Fixed
+
+- A project built with the MCP tools (a chat connector, Shepherd) now saves the suggested workflows too: both ways of building end with that step, where before only the workflows section named it.
+
 ## [1.5.0] - 2026-12-11
 
 ### Added
