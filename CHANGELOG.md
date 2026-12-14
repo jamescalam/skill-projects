@@ -7,6 +7,8 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-14
+
 ### Changed
 
 - The Workflows view reads at a glance: one row per workflow, its trigger and result as two icons (Todo → Assignees, PR merged → Done), grouped by kind, with the sentences folded under each row and one Open Workflows link. A saved row no longer says Off, since the board can't read whether it's On.
@@ -108,7 +110,8 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 - Boards show changes live and open at once on what the reader saw last.
 - The database page lists the boards, where things stand and the last changes.
 
-[unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.4.1...HEAD
+[unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/jamescalam/skill-projects/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/jamescalam/skill-projects/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/jamescalam/skill-projects/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/jamescalam/skill-projects/compare/v1.4.0...v1.4.1
