@@ -7,7 +7,7 @@ protobuf messages.
 |---|---|---|
 | `tasks` | task | the fields below |
 | `labels` | label | `{name, color}`: a task names its labels by record id, so a rename reaches every card |
-| `settings` | project (exactly one) | `{key, name, next, home, boards, sprints}`: the project key, the next task number, where the project lives, its sprints |
+| `settings` | project (exactly one) | `{key, name, next, home, boards, sprints, workflows, workflow_cards}`: the project key, the next task number, where the project lives, its sprints |
 | `files` | part of a file on a task | `{name, part, parts, data}`: up to 23,000 bytes of a file, base64. A task's link names its parts' record ids |
 | `sessions` | assignee with a coding session | `{assignee, session, last_active}`: `assignee` as tasks write it (`@ana`), `session` as `<source>:<id>` (`claude-code:…`). The Automations panel or `projects.js session` writes it, and only its author changes a row; the suggested workflows find an assignee's session here |
 | `archive` | finished task | Tasks taken off the boards (`projects.js archive`), same shape. Boards don't load it; keys there stay taken |
@@ -104,6 +104,11 @@ Labels already stored keep their colours.
 ```
 
 `sprints` is optional: a board filters by sprint once any exists, and offers "This sprint" when one's dates hold today.
+
+`workflows` lists the suggested workflows saved for the project (`<key>-<id>`), and `workflow_cards` has one card each,
+which the board's Workflows tab shows: `{"id": "cla-todo-assignees", "key": "todo-assignees", "name", "when", "does",
+"switch_on"}`, the words from its file in `workflows/`. `projects.js workflows` writes both, merging cards by `id`;
+both are optional.
 
 `home` is the database space; `boards` is every board, which the database page lists. A new board is added here, and
 to the writers of `tasks`, `labels` and `settings`.

@@ -86,6 +86,24 @@ message Settings {
   string home = 4;
   // The project's boards, in the order the database page lists them.
   repeated Board boards = 5;
+  // The suggested workflows saved for the project: <key>-<id>, as Workflows knows them.
+  repeated string workflows = 6;
+  // One card per saved workflow, for the board's Workflows tab, merged by id.
+  repeated WorkflowCard workflow_cards = 7;
+}
+
+// A saved workflow, as the board's Workflows tab shows it: the words come from its file in workflows/.
+message WorkflowCard {
+  // Its id in Workflows: <key>-<the file's id>, cla-todo-assignees.
+  string id = 1;
+  // The file's id: todo-assignees.
+  string key = 2;
+  string name = 3;
+  // What starts it, and what it does.
+  string when = 4;
+  string does = 5;
+  // When to switch it on.
+  string switch_on = 6;
 }
 
 // One board of a project.

@@ -75,6 +75,24 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabs{display:flex;gap:4px;padding:8px 16px 0;overflow-x:auto}
 .tabs button{border:1px solid var(--rule);background:none;border-radius:99px;padding:4px 12px;min-height:36px;white-space:nowrap;cursor:pointer;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
 .tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);border-color:var(--ink)}
+/* Workflows (PROJ-182): the project's saved workflows, from the settings record's workflow_cards, or the suggestions. */
+.wfx{display:grid;gap:12px;padding:16px}
+.wfx-h h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
+.wfx-h p{margin:2px 0 0;font-size:14px;color:var(--muted);max-width:70ch}
+.wfx-h code{font:13px ui-monospace,monospace;background:color-mix(in srgb,var(--ink) 6%,transparent);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+.wfx-h a,.wfc-ft a{color:var(--accent);text-decoration:none;font-weight:500}
+.wfx-h a:hover,.wfc-ft a:hover{text-decoration:underline}
+.wfl{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.wfc{background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius);padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.4}
+.wfc h3{font-size:14px;font-weight:600;margin:0;overflow-wrap:anywhere}
+.wfc-do{margin:0}
+.wfc-do .wh{color:var(--muted)}
+.wfc-on{margin:0;font-size:13px;color:var(--muted)}
+.wfc-ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-top:auto;padding-top:8px;border-top:1px solid var(--rule);font-size:13px;color:var(--muted)}
+.wfc-ft a{min-height:32px;display:inline-flex;align-items:center}
+.wfc-off{display:inline-flex;align-items:center;gap:6px}
+.wfc-off::before{content:"";width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ic-muted)}
+.wfx-sub{font-size:14px;font-weight:600;margin:8px 0 0;color:var(--muted)}
 .cols{display:grid;grid-template-columns:1fr;gap:12px;padding:16px}
 .col h2{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;margin:0 0 8px}
 .count{color:var(--muted);font-weight:400}
@@ -307,7 +325,8 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
 /* /panel */
 .gate{margin:48px auto;max-width:520px;padding:16px;text-align:center;color:var(--muted)}
 @container (min-width:900px){
-  .tabs{display:none}
+  /* The columns show every status, so the tabs are just Workflows; on it, the status tabs come back to return. */
+  .tabs:not(.wf) [data-tab]:not([data-tab="workflows"]){display:none}
   .col[data-hide]{display:block}
   .cols{grid-template-columns:repeat(5,minmax(0,1fr))}
   .split.open{grid-template-columns:1fr}
@@ -363,6 +382,18 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   var STATE_AT = { in_progress: 0, in_review: 1, todo: 2, backlog: 3, done: 4, dropped: 5 };
   var PRIORITIES = [["urgent", "Urgent"], ["high", "High"], ["medium", "Medium"], ["low", "Low"], ["none", "No priority"]];
   var VIEW_KEY = "projects-board:" + SRC;
+  // The skill's suggested workflows (workflows/*.json): shown until the project saves some. [id, name, when, does, switch on]
+  var SUGGESTED = [
+    ["todo-assignees", "Todo: message the assignees", "A task moves to Todo", "Messages each assignee's linked session to pick it up", "when agents with linked sessions take tasks from this board"],
+    ["pr-merged-done", "PR merged: its tasks to Done", "A pull request naming a task's key is merged", "Moves each task it names to Done", "when the repo has no Spacesheep GitHub App (with the App, a merge moves its tasks to Done already)"],
+    ["pr-opened-review", "PR opened: its tasks to In review", "A pull request naming a task's key is opened", "Moves each task it names to In review and adds the PR to its links", "when work on this board lands as pull requests that name task keys"],
+    ["review-reviewers", "In review: message the reviewers", "A task moves to In review", "Messages each reviewer's linked session to review it", "when tasks name reviewers with linked sessions"],
+    ["done-unblocks", "Done: tell the tasks it was blocking", "A task moves to Done", "Messages the assignees' sessions of every task it was blocking: unblocked", "when tasks on this board have blocked_by set"],
+    ["needs-you-bell", "A session needs you: a bell naming its task", "One of your linked sessions needs you", "Sends you a bell naming the In progress task of that session's assignee", "when you want a bell, not just the session's own notice, naming the task an agent is stuck on"],
+    ["daily-digest", "Every day at 9: what moved", "Every day at 09:00", "A bell with a short digest of what moved on the board since yesterday", "when you want a morning summary of the board (it needs a model key in Settings \u2192 Agent)"],
+    ["stale-check", "Every day: ask about stale In progress tasks", "Every day at 10:00", "Asks the assignees' sessions of tasks In progress and unchanged for 2 days where they stand", "when agents work tasks for days and may stall quietly"],
+    ["issue-triage", "GitHub issue: a new task in Triage", "A GitHub issue is opened", "Makes a task in Backlog (triage) with the next key, linking the issue", "when issues on the repo should land on this board"]
+  ].map(function (w) { return { key: w[0], name: w[1], when: w[2], does: w[3], switch_on: w[4] }; });
   // Solid icons, drawn on 16 x 16. State colours come from the --st-* tokens; due, estimate and the like take the text's colour.
   var ICONS = {
     "st-backlog": '<circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--st-backlog)" stroke-width="1.6" stroke-dasharray="2.2 1.9"/>',
@@ -393,6 +424,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     "gh-repo": '<path d="M3 13.5V2.5A1.5 1.5 0 0 1 4.5 1H13v11H4.5A1.5 1.5 0 0 0 3 13.5 1.5 1.5 0 0 0 4.5 15H13v-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
     web: '<g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.3"/><ellipse cx="8" cy="8" rx="2.6" ry="6.3"/><path d="M1.7 8h12.6"/></g>',
     plus: '<path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    workflows: '<rect x="1" y="1.5" width="6" height="5" rx="1.5" fill="currentColor"/><rect x="9" y="9.5" width="6" height="5" rx="1.5" fill="currentColor"/><path d="M4 6.5v3a2.5 2.5 0 0 0 2.5 2.5H9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
     clip: '<path d="M10.5 4.5l-5 5a1.6 1.6 0 0 0 2.3 2.3l5.4-5.4a3 3 0 0 0-4.3-4.3L3.5 7.6a4.3 4.3 0 0 0 6.1 6.1l4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'
   };
   function icon(key, size) { size = size || 14; return '<svg class="ic" width="' + size + '" height="' + size + '" viewBox="0 0 16 16" aria-hidden="true">' + (ICONS[key] || "") + "</svg>"; }
@@ -492,6 +524,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
       if (view.mode === "epics") view.mode = "board";
     }
     if (got.s && STATES.some(function (x) { return x[0] === got.s; })) { view.mode = "board"; view.tab = got.s; if (got.s === "done") view.showDone = true; }
+    if (got.s === "workflows") { view.mode = "board"; view.tab = "workflows"; }
     if (link) keepView();
     if (got.task) wantTask = dec(got.task).toUpperCase();
   }
@@ -697,9 +730,35 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     if (view.mode !== "board") { tabs.innerHTML = ""; return; }
     tabs.innerHTML = STATES.map(function (s) {
       return '<button type="button" role="tab" data-tab="' + s[0] + '" aria-selected="' + (view.tab === s[0]) + '">' + icon("st-" + s[0], 14) + esc(s[1]) + ' <span class="count">' + count(s[0]) + "</span></button>";
-    }).join("");
+    }).join("") + '<button type="button" role="tab" data-tab="workflows" aria-selected="' + (view.tab === "workflows") + '" title="Workflows: ' + wfCards().length + ' saved">' + icon("workflows", 14) + 'Workflows <span class="count">' + wfCards().length + "</span></button>";
+    tabs.classList.toggle("wf", view.tab === "workflows");
     var on = tabs.querySelector('[aria-selected="true"]');
     if (on && (on.offsetLeft < tabs.scrollLeft || on.offsetLeft + on.offsetWidth > tabs.scrollLeft + tabs.clientWidth)) tabs.scrollLeft = on.offsetLeft - 16;
+  }
+  // The project's saved workflows: the settings record's workflow_cards, one per id. Whether each is On lives in
+  // Workflows, which a page can't read yet, so a card says it was saved Off and links there to switch it on.
+  function wfCards() {
+    var seen = {};
+    return arr(settings && settings.data.workflow_cards).filter(function (c) { var ok = c && typeof c === "object" && c.id && !seen[c.id]; if (ok) seen[c.id] = 1; return ok; });
+  }
+  function wfOrigin() { var m = /^(https?:\/\/[^/]+)\//.exec(String(settings && settings.data.home || "")); return m ? m[1] : "https://spacesheep.dev"; }
+  function wfCard(c, saved) {
+    var ft = saved ? '<div class="wfc-ft"><span class="wfc-off">Saved Off</span>' + (ro ? "" : '<a href="' + esc(wfOrigin() + "/workflows#/workflows/" + encodeURIComponent(c.id)) + '" target="_blank" rel="noopener noreferrer">Open in Workflows \u2197</a>') + "</div>" : "";
+    return '<li class="wfc"><h3>' + esc(c.name || c.key || c.id) + "</h3>" +
+      (c.when || c.does ? '<p class="wfc-do">' + (c.when ? '<span class="wh">' + esc(c.when) + "</span>" : "") + (c.when && c.does ? " \u2192 " : "") + esc(c.does || "") + "</p>" : "") +
+      (c.switch_on ? '<p class="wfc-on">Switch on ' + esc(c.switch_on) + "</p>" : "") + ft + "</li>";
+  }
+  function drawWorkflows() {
+    var cards = wfCards(), have = {}, how = ro ? "" : " To save them, all Off, ask your agent, or run <code>node projects.js workflows " + esc(SRC) + "</code>.";
+    cards.forEach(function (c) { have[c.key || ""] = 1; });
+    var rest = SUGGESTED.filter(function (w) { return !have[w.key]; });
+    if (!cards.length) return '<section class="wfx" aria-label="Workflows"><div class="wfx-h"><h2>No workflows saved yet</h2><p>' + SUGGESTED.length + " suggested workflows keep this board moving on its own." + how + "</p></div>" +
+      '<ul class="wfl">' + SUGGESTED.map(function (w) { return wfCard(w, false); }).join("") + "</ul></section>";
+    var n = cards.length;
+    return '<section class="wfx" aria-label="Workflows"><div class="wfx-h"><h2>' + n + " workflow" + (n === 1 ? "" : "s") + " saved</h2><p>Saved Off: switch them on in Workflows." +
+      (ro ? "" : ' <a href="' + esc(wfOrigin() + "/workflows#/workflows") + '" target="_blank" rel="noopener noreferrer">Open Workflows \u2197</a>') + "</p></div>" +
+      '<ul class="wfl">' + cards.map(function (c) { return wfCard(c, true); }).join("") + "</ul>" +
+      (rest.length ? '<h2 class="wfx-sub">Also suggested</h2><div class="wfx-h"><p>Not saved for this project.' + how + '</p></div><ul class="wfl">' + rest.map(function (w) { return wfCard(w, false); }).join("") + "</ul>" : "") + "</section>";
   }
   function drawBoard() {
     return '<div class="cols">' + STATES.map(function (s) {
@@ -825,7 +884,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
       var all = [], shownN = 0, st = view.mode === "epics" && view.st; STATES.forEach(function (s) { shownN += (st ? inState(s[0]).filter(stMatch) : inState(s[0])).length; all = all.concat(inState(s[0], true)); });
       note(filtered() || st ? "Showing " + shownN + " of " + all.length + " tasks" : "");
     }
-    $("main").innerHTML = view.mode === "epics" ? drawEpics() : drawAbout() + (view.mode === "board" ? drawBoard() : drawList());
+    $("main").innerHTML = view.mode === "epics" ? drawEpics() : view.mode === "board" && view.tab === "workflows" ? drawWorkflows() : drawAbout() + (view.mode === "board" ? drawBoard() : drawList());
     $("split").classList.toggle("open", !!(openId || drafting));
     document.querySelector(".wrap").classList.toggle("open", !!(openId || drafting));
   }
@@ -1410,7 +1469,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
       getOne(source, id).then(function (rec) {
         if (source === TASKS) { var was = tasks[rec.id]; tasks[rec.id] = overlay(rec); draw(); if (!was || was.revision !== rec.revision) flash(rec.id); if (rec.id === openId && !editing()) drawPanel(); keepCache(); }
         else if (source === LABELS) { labels[rec.id] = rec; draw(); }
-        else settings = rec;
+        else { settings = rec; showProduct(); keepCache(); draw(); }
       }, function (r) {
         if (r && r.status === 404) { if (source === TASKS) { delete tasks[id]; if (openId === id) openId = null; } else if (source === LABELS) delete labels[id]; draw(); drawPanel(); }
       });
@@ -1456,12 +1515,13 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     { label: "Previous task", key: "K", run: function () { step(-1); } },
     { label: "Show or fold done tasks", key: "⇧D", run: function () { view.showDone = !view.showDone; keepView(); draw(); } },
     { label: "Epics", key: "⇧E", run: function () { setMode("epics"); } },
+    { label: "Workflows", key: "⇧W", run: function () { view.mode = "board"; view.tab = "workflows"; keepView(); writeHash("workflows"); draw(); } },
     { label: "Close the task", key: "×", task: true, run: closePanel }
   ];
   function newTask() {
     if (ro) return;
     closeMenu(false); openId = null; drafting = true; delete fullBy.draft;
-    draft = { state: view.mode === "board" && view.tab !== "done" ? view.tab : "todo", priority: "none" };
+    draft = { state: view.mode === "board" && STATES.some(function (s) { return s[0] === view.tab && s[0] !== "done"; }) ? view.tab : "todo", priority: "none" };
     if (oneEpic()) draft.parent = oneEpic();
     if (view.sprint) draft.sprint = view.sprint === ":now" ? sprintNow() : view.sprint;
     draw(); drawPanel();
@@ -1527,7 +1587,8 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   });
 
   // --- Clicks, tabs and drag. ---
-  $("v-board").onclick = function () { setMode("board"); };
+  // Board from the Workflows tab goes back to the tasks.
+  $("v-board").onclick = function () { if (view.mode === "board" && view.tab === "workflows") { view.tab = "todo"; writeHash(); } setMode("board"); };
   $("v-list").onclick = function () { setMode("list"); };
   $("v-epics").onclick = function () { setMode("epics"); };
   $("pick").onchange = function () { pickEpic(this.value); };
@@ -1569,7 +1630,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     wrap.addEventListener(k, function (e) { var l = e.target.closest && e.target.closest(".lnk[data-ref]"); if (l) hit(l.getAttribute("data-ref"), k === "mouseover" || k === "focusin"); });
   });
   window.addEventListener("hashchange", function () { readHash(); keepView(); draw(); follow(); });
-  $("tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (!b) return; view.tab = b.getAttribute("data-tab"); keepView(); writeHash(); draw(); });
+  $("tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (!b) return; view.tab = b.getAttribute("data-tab"); keepView(); writeHash(view.tab === "workflows" ? "workflows" : undefined); draw(); });
   $("main").addEventListener("click", function (e) {
     var f = e.target.closest("[data-fold]"); if (f) { view.showDone = f.getAttribute("data-fold") === "open"; keepView(); draw(); return; }
     var ep = e.target.closest("[data-epic]"); if (ep) { pickEpic(ep.getAttribute("data-epic")); return; }
