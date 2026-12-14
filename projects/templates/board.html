@@ -99,6 +99,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .wfr .to{color:var(--ic-muted);flex:none}
 .wfr .chev{margin-left:auto;color:var(--ic-muted);transition:transform 150ms ease-out;flex:none}
 .wfr[open] .chev{transform:rotate(90deg)}
+.wf-two{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wf-two .wf-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wf-own{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf-own.at::before{content:"@"}
 .wfr .more{padding:0 12px 10px 26px;font-size:13px;line-height:1.45;color:var(--muted);display:grid;gap:4px}
 .wfr .more p{margin:0}
 .wfr .more b{color:var(--ink);font-weight:500}
@@ -824,6 +828,10 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     var w = saved && live && c.lk && live[c.lk], nm = esc(c.name || c.key || c.id), sw = !w ? "" : w.access >= 2 && !ro
       ? '<button type="button" class="wf-sw" role="switch" data-wf="' + esc(c.lk) + '" aria-checked="' + !!w.on + '" aria-label="' + nm + '" title="' + (w.on ? "On: press to switch it Off" : "Off: press to switch it On") + '"' + (liveBusy[c.lk] ? " disabled" : "") + "></button>"
       : '<span class="wf-st' + (w.on ? " on" : "") + '">' + (w.on ? "On" : "Off") + "</span>";
+    // Whose it is, only when this board holds the same workflow from more than one owner.
+    // The @ is drawn by CSS, so Spacesheep doesn't paint the handle as a tag in the page.
+    var dup = w && w.owner && Object.keys(live).filter(function (k) { return live[k].id === w.id; }).length > 1, at = dup && w.owner.charAt(0) === "@";
+    if (dup) head = '<span class="wf-two"><span class="wf-line">' + head + '</span><span class="wf-own' + (at ? " at" : "") + '">' + esc(at ? w.owner.slice(1) : w.owner) + "</span></span>";
     return '<li' + (w ? ' class="live"' : "") + '><details class="wfr"><summary title="' + esc(c.name || "") + '">' + (saved && !w ? '<span class="wf-dot" title="Saved: On or Off in Workflows"></span>' : "") + head + '<span class="chev">' + icon("chev", 12) + "</span></summary>" +
       '<div class="more">' + (c.when || c.does ? "<p><b>" + esc(c.when || "") + "</b>" + (c.when && c.does ? " → " : "") + esc(c.does || "") + "</p>" : "") +
       (c.switch_on ? "<p>Switch on " + esc(c.switch_on) + open + "</p>" : open ? "<p>" + open.slice(1) + "</p>" : "") + "</div></details>" + sw + "</li>";

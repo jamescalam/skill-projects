@@ -9,7 +9,7 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ### Added
 
-- The board's Workflows view shows each workflow On or Off, live, with a switch for whoever may switch it (the board's editors) and the count On. On a Spacesheep from before, rows still say saved.
+- The board's Workflows view shows each workflow On or Off, live, with a switch for whoever may switch it (the board's editors) and the count On. When two people grant a board the same workflow, each row names whose it is. On a Spacesheep from before, rows still say saved.
 - `projects.js workflows` lets each board switch its project's workflows (a `switch` grant per board, the rest of the access list kept); run it again on a project saved before.
 
 ## [1.6.1] - 2026-12-14
