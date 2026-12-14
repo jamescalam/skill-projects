@@ -7,6 +7,8 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-14
+
 ### Added
 
 - A Workflows view on the board, from a Workflows button in the bar between Command menu and New task (⇧W, `#s=workflows`): the project's saved workflows, each with when → does, when to switch it on and a link to it in Workflows; the nine suggestions and how to save them when none are. Saved ones show as saved Off: the board can't read On/Off yet.
@@ -103,6 +105,7 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 - The database page lists the boards, where things stand and the last changes.
 
 [unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.4.1...HEAD
+[1.6.0]: https://github.com/jamescalam/skill-projects/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/jamescalam/skill-projects/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/jamescalam/skill-projects/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/jamescalam/skill-projects/compare/v1.3.2...v1.4.0
