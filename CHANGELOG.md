@@ -7,6 +7,10 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+### Changed
+
+- The Workflows view reads at a glance: one row per workflow, its trigger and result as two icons (Todo → Assignees, PR merged → Done), grouped by kind, with the sentences folded under each row and one Open Workflows link. A saved row no longer says Off, since the board can't read whether it's On.
+
 ## [1.6.0] - 2026-12-14
 
 ### Added
