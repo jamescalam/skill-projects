@@ -102,7 +102,8 @@ node <this skill's folder>/assets/projects.js workflows <database @owner/slug or
 
 Each is saved as `<key>-<id>` (`cla-todo-assignees`) after a clean check. One that needs a node this Spacesheep doesn't
 have yet is left unsaved, with why. The ids saved go in the settings record's `workflows`, and running it again skips
-them (`already_saved`), so one the person switched On or changed stays as it is. `--replace` saves over them: those
+them (`already_saved`), so one the person switched On or changed stays as it is. Each saved one gets a card in its
+`workflow_cards`, which the board's Workflows view lists. `--replace` saves over them: those
 are then Off again, with the template's graph (`replaced_now_off`); say so. Then tell the person, one line each,
 which to switch on for this project and why (its `switch_on`); they switch it on in Workflows, or ask you to
 (`switch_workflow`).
@@ -127,8 +128,10 @@ No shell: for each file in `workflows/`, replace `$SPACE` with `spaces/<the data
 link and `$PROJECT` with the project's name. Then `check_workflow` its `graph` and `save_workflow` it, one at a time
 (`workflow` = `<key>-<id>`, no `on`). Skip any id already in the settings record's `workflows`: a save without `on`
 switches it Off. Save only a graph with no errors: a save keeps one that has them. Skip one whose `needs` names an
-input its node doesn't have in `list_node_types`: the node would ignore it. Then add the ids you saved to `workflows`
-with `update_record` (the whole data and the `revision` you read).
+input its node doesn't have in `list_node_types`: the node would ignore it. Then add the ids you saved to `workflows`,
+and a card for each to `workflow_cards`: `{"id": "<key>-<id>", "key": <the file's id>, "name", "when", "does",
+"switch_on"}` from the file. Merge by `id`: replace a card you saved now, add any missing, and keep every other card as
+it is. Both in one `update_record` (the whole data and the `revision` you read).
 
 ## No shell (a chat connector, Shepherd)
 
@@ -177,7 +180,9 @@ id. `check` says when this is needed. Until then a board says a file didn't uplo
 
 ## The board
 
-Kanban columns with counts (Backlog, Todo, In progress, In review, Done folded to one line), a task opened in a panel
+Kanban columns with counts (Backlog, Todo, In progress, In review, Done folded to one line), a Workflows view from
+the bar's Workflows button (the project's saved workflows from `workflow_cards`, each linking to Workflows to switch it on; the nine
+suggestions and how to save them when none are), a task opened in a panel
 beside the board (its description shows addresses by name; Links under it list PRs, spaces, pages and files, with
 paste, drop or + to add), Board and List (⌘B), Epics (⇧E) and a filter by epic once any task has a `parent`, a command menu showing every key (⌘K), and N for a new task. A change shows on
 the board that made it at once, and on every other open board within a second. A board opened before draws at once

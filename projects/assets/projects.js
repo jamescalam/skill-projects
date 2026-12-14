@@ -25,7 +25,9 @@
 //       Saves the suggested workflows (workflows/*.json) for this project, every trigger Off, as <key>-<id>: each
 //       checked first, and one that fails left unsaved with why. The ids saved are kept in the settings record's
 //       `workflows`, and running it again skips them (`already_saved`), so a workflow someone switched On or edited
-//       stays as it is. --replace saves over them too: those are then Off, with the template's graph.
+//       stays as it is. --replace saves over them too: those are then Off, with the template's graph. Each saved one
+//       also gets a card in `workflow_cards` ({id, key, name, when, does, switch_on}), which the board's Workflows tab
+//       shows: one saved before this wrote cards gets its card on the next run.
 //   node projects.js session <database> --assignee @you --session claude-code:<id>
 //       Writes your row in `sessions` (or updates it, with last_active now), so the suggested workflows can message
 //       the session working as that assignee. Run it when you take a task.
@@ -458,10 +460,20 @@ async function saveWorkflows() {
     }
   }
   // Keep what was saved in settings, guarded by its revision: a board claiming a task number at once is read again.
+  // `workflow_cards` is what the board's Workflows tab shows, one per saved workflow, merged by id: a card saved now
+  // takes the file's words, one saved before gets a card only if it has none, and a card nobody here wrote stays.
   const fresh = results.filter((r) => r.saved && !had.has(r.workflow)).map((r) => r.workflow);
-  for (let tries = 0; fresh.length; tries++) {
-    const workflows = [...new Set([...(Array.isArray(rec.data.workflows) ? rec.data.workflows : []), ...fresh])];
-    try { await ss.call("update_record", { space, collection: "settings", record: rec.id, revision: rec.revision, data: { ...rec.data, workflows } }); break; }
+  const byKey = Object.fromEntries(every.map((w) => [`${String(s.key).toLowerCase()}-${w.id}`, w]));
+  const cardOf = (wid) => { const w = byKey[wid]; return { id: wid, key: w.id, name: w.name, when: w.when, does: w.does, switch_on: w.switch_on }; };
+  const savedNow = results.filter((r) => r.saved).map((r) => r.workflow), before = results.filter((r) => r.already_saved).map((r) => r.workflow);
+  for (let tries = 0; ; tries++) {
+    const ids = Array.isArray(rec.data.workflows) ? rec.data.workflows : [];
+    const workflows = [...new Set([...ids, ...fresh])];
+    const old = Array.isArray(rec.data.workflow_cards) ? rec.data.workflow_cards : [];
+    const cards = old.map((c) => (c && savedNow.includes(c.id) ? cardOf(c.id) : c));
+    for (const wid of [...savedNow, ...before]) if (!cards.some((c) => c && c.id === wid)) cards.push(cardOf(wid));
+    if (workflows.length === ids.length && JSON.stringify(cards) === JSON.stringify(old)) break;
+    try { await ss.call("update_record", { space, collection: "settings", record: rec.id, revision: rec.revision, data: { ...rec.data, workflows, workflow_cards: cards } }); break; }
     catch (e) { if (tries > 5 || !/conflict|409|revision/i.test(e.message)) throw e; rec = await ss.call("get_record", { space, collection: "settings", record: rec.id }).then((r) => r.record); }
   }
   ss.close();

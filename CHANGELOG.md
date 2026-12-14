@@ -7,6 +7,11 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+### Added
+
+- A Workflows view on the board, from a Workflows button in the bar between Command menu and New task (⇧W, `#s=workflows`): the project's saved workflows, each with when → does, when to switch it on and a link to it in Workflows; the nine suggestions and how to save them when none are. Saved ones show as saved Off: the board can't read On/Off yet.
+- `projects.js workflows` also writes `workflow_cards` on the settings record, one per saved workflow, merged by id; a project saved before gets its cards on the next run.
+
 ### Fixed
 
 - A project built with the MCP tools (a chat connector, Shepherd) now saves the suggested workflows too: both ways of building end with that step, where before only the workflows section named it.
