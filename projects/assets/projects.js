@@ -459,6 +459,21 @@ async function saveWorkflows() {
       }
     }
   }
+  // Each board may read and switch its project's workflows (PROJ-186): a `switch` grant to every board, so the board's
+  // Workflows view shows each one On or Off and its editors switch it there. The rest of the access list is kept.
+  const boardUrls = (Array.isArray(s.boards) ? s.boards : []).map((b) => b && String(b.url || "")).filter(Boolean);
+  const isBoard = (g) => g.space && boardUrls.some((u) => (g.space.id && u.includes(g.space.id)) || (g.space.name && u.includes(g.space.name)));
+  const word = (a) => ({ 1: "read", 2: "switch", 3: "write" })[a] || String(a).toLowerCase().replace(/^workflow_access_/, "");
+  for (const r of boardUrls.length ? results.filter((x) => x.saved || x.already_saved) : []) {
+    try {
+      const got = await ss.call("get_workflow", { workflow: r.workflow, ...team });
+      const had = ((got.workflow || got).access || []).map((g) => { const k = ["person", "team", "space"].find((x) => g[x]); return k && { [k]: { id: g[k].id }, access: word(g.access), board: isBoard(g) && word(g.access) }; }).filter(Boolean);
+      if (boardUrls.every((u) => had.some((g) => g.board === "switch" && (u.includes(g.space.id) || (g.space.name && u.includes(g.space.name)))))) { r.board_switch = true; continue; }
+      const access = [...had.filter((g) => !g.board).map(({ board, ...g }) => g), ...boardUrls.map((u) => ({ space: { name: u }, access: "switch" }))];
+      await ss.call("share_workflow", { workflow: r.workflow, access, ...team });
+      r.board_switch = true;
+    } catch (e) { r.board_switch = false; r.board_why = e.message.slice(0, 200); }
+  }
   // Keep what was saved in settings, guarded by its revision: a board claiming a task number at once is read again.
   // `workflow_cards` is what the board's Workflows tab shows, one per saved workflow, merged by id: a card saved now
   // takes the file's words, one saved before gets a card only if it has none, and a card nobody here wrote stays.
