@@ -99,10 +99,27 @@ button,input,select,textarea{font:inherit;color:inherit}
 .wfr .to{color:var(--ic-muted);flex:none}
 .wfr .chev{margin-left:auto;color:var(--ic-muted);transition:transform 150ms ease-out;flex:none}
 .wfr[open] .chev{transform:rotate(90deg)}
+.wf-two{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wf-two .wf-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wf-own{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf-own.at::before{content:"@"}
 .wfr .more{padding:0 12px 10px 26px;font-size:13px;line-height:1.45;color:var(--muted);display:grid;gap:4px}
 .wfr .more p{margin:0}
 .wfr .more b{color:var(--ink);font-weight:500}
 .wf-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+/* Live On/Off (PROJ-186): read from Workflows through the viewer; a switch for whoever may switch it. */
+.wfg li.live{display:flex;align-items:flex-start}
+.wfg li.live>details{flex:1;min-width:0}
+.wfg li.live .chip{white-space:normal}
+.wf-sw{flex:none;margin:8px 12px 0 0;width:36px;height:22px;border-radius:99px;border:1px solid var(--rule);background:color-mix(in srgb,var(--ink) 24%,transparent);position:relative;cursor:pointer;padding:0}
+.wf-sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform 150ms ease-out}
+.wf-sw[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
+.wf-sw[aria-checked="true"]::after{transform:translateX(14px)}
+.wf-sw:disabled{opacity:.5;cursor:default}
+.wf-sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wf-st{flex:none;margin:11px 12px 0 0;font-size:12px;color:var(--muted)}
+.wf-st.on{color:var(--accent);font-weight:600}
+.wfx-h .err{flex-basis:100%;font-size:13px;color:#b42318}
 .wfg.sug{background:none;border-style:dashed}
 .wfg.sug .chip{color:var(--muted)}
 .wfx-sub{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:8px 0 0}
@@ -482,7 +499,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
       if (!framed) return resolve({ ok: false, status: 0, error: "not_framed", message: "Open this board on Spacesheep to see its tasks." });
       var id = "pb" + (++seq) + "-" + Date.now().toString(36);
       waiting[id] = resolve;
-      msg.type = "ss-records"; msg.id = id;
+      msg.type = msg.type || "ss-records"; msg.id = id;
       try { window.parent.postMessage(msg, hostOrigin); } catch (e) { delete waiting[id]; return resolve({ ok: false, status: 0, error: "post", message: "Couldn't reach Spacesheep." }); }
       setTimeout(function () { if (waiting[id]) { delete waiting[id]; resolve({ ok: false, status: 0, error: "timeout", message: "Spacesheep didn't answer. Try again." }); } }, 20000);
     });
@@ -490,7 +507,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
   window.addEventListener("message", function (e) {
     if (e.source !== window.parent) return;
     var d = e.data;
-    if (d && d.type === "ss-records-result" && waiting[d.id]) { var r = waiting[d.id]; delete waiting[d.id]; r(d); }
+    if (d && (d.type === "ss-records-result" || d.type === "ss-workflows-result") && waiting[d.id]) { var r = waiting[d.id]; delete waiting[d.id]; r(d); }
   });
   // A read that met a passing server error is asked again, twice at most; a write never is (it may have landed).
   function read(msg, tries) {
@@ -756,14 +773,40 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     var on = tabs.querySelector('[aria-selected="true"]');
     if (on && (on.offsetLeft < tabs.scrollLeft || on.offsetLeft + on.offsetWidth > tabs.scrollLeft + tabs.clientWidth)) tabs.scrollLeft = on.offsetLeft - 16;
   }
-  // The project's saved workflows: the settings record's workflow_cards, one per id. Whether each is On lives in
-  // Workflows, which a page can't read yet, so a card says it was saved Off and links there to switch it on.
+  // The project's saved workflows: the settings record's workflow_cards, one per id. Whether each is On comes live from
+  // Workflows (PROJ-186): the viewer lists the workflows granted to this board, each with what the reader may do
+  // (access 1 read, 2 switch, 3 write), and switches one on the reader's press. An older viewer doesn't answer, and
+  // a row then says it was saved, as before.
+  var live = null, liveErr = "", liveAt = 0, liveBusy = {};
+  function loadLive(redraw) {
+    liveAt = Date.now();
+    call({ type: "ss-workflows", op: "list" }).then(function (r) { if (r.ok) setLive(r.workflows); if (redraw) draw(); });
+  }
+  // Keyed by the viewer's opaque key, not the id: two owners can grant this board the same id (projects.js's standard ones).
+  function setLive(list) { live = {}; arr(list).forEach(function (w) { if (w && w.id && w.key) live[w.key] = w; }); }
+  function switchWf(key, on) {
+    liveBusy[key] = 1; liveErr = ""; draw();
+    call({ type: "ss-workflows", op: "switch", key: key, on: on }).then(function (r) {
+      delete liveBusy[key];
+      if (r.ok) setLive(r.workflows); else liveErr = r.message || "Couldn't switch it. Try again.";
+      draw();
+    });
+  }
+  // A saved card per live workflow with its id (one each when two owners granted it), live ones with no card after.
   function wfCards() {
-    var seen = {};
-    return arr(settings && settings.data.workflow_cards).filter(function (c) { var ok = c && typeof c === "object" && c.id && !seen[c.id]; if (ok) seen[c.id] = 1; return ok; });
+    var seen = {}, used = {}, out = [], all = Object.keys(live || {}).map(function (k) { return live[k]; });
+    arr(settings && settings.data.workflow_cards).forEach(function (c) {
+      if (!c || typeof c !== "object" || !c.id || seen[c.id]) return;
+      seen[c.id] = 1;
+      var mine = all.filter(function (w) { return w.id === c.id; });
+      if (!mine.length) return out.push(c);
+      mine.forEach(function (w) { used[w.key] = 1; out.push(Object.assign({}, c, { lk: w.key })); });
+    });
+    all.forEach(function (w) { if (!used[w.key]) out.push({ id: w.id, key: w.id, name: w.name || w.id, lk: w.key }); });
+    return out;
   }
   function wfOrigin() { var m = /^(https?:\/\/[^/]+)\//.exec(String(settings && settings.data.home || "")); return m ? m[1] : "https://spacesheep.dev"; }
-  // A page can't read whether a workflow is On (that lives in Workflows), so a saved row says saved, never Off.
+  // A saved row this board can't read live says saved, never Off.
   // Each suggested workflow read as two chips, trigger then result, in the board's own icons; the sentences fold
   // under the row. A card with a key this list doesn't know keeps its name, in "Other".
   var WF_FLOW = {
@@ -782,9 +825,16 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     var f = WF_FLOW[c.key], open = saved && !ro ? ' <a href="' + esc(wfOrigin() + "/workflows#/workflows/" + encodeURIComponent(c.id)) + '" target="_blank" rel="noopener noreferrer">Open ↗</a>' : "";
     var head = f ? '<span class="chip">' + icon(f[1], 14) + esc(f[2]) + '</span><span class="to">' + icon("arrow", 14) + '</span><span class="chip">' + icon(f[3], 14) + esc(f[4]) + "</span>"
       : '<span class="chip">' + esc(c.name || c.key || c.id) + "</span>";
-    return '<li><details class="wfr"><summary title="' + esc(c.name || "") + '">' + (saved ? '<span class="wf-dot" title="Saved: On or Off in Workflows"></span>' : "") + head + '<span class="chev">' + icon("chev", 12) + "</span></summary>" +
+    var w = saved && live && c.lk && live[c.lk], nm = esc(c.name || c.key || c.id), sw = !w ? "" : w.access >= 2 && !ro
+      ? '<button type="button" class="wf-sw" role="switch" data-wf="' + esc(c.lk) + '" aria-checked="' + !!w.on + '" aria-label="' + nm + '" title="' + (w.on ? "On: press to switch it Off" : "Off: press to switch it On") + '"' + (liveBusy[c.lk] ? " disabled" : "") + "></button>"
+      : '<span class="wf-st' + (w.on ? " on" : "") + '">' + (w.on ? "On" : "Off") + "</span>";
+    // Whose it is, only when this board holds the same workflow from more than one owner.
+    // The @ is drawn by CSS, so Spacesheep doesn't paint the handle as a tag in the page.
+    var dup = w && w.owner && Object.keys(live).filter(function (k) { return live[k].id === w.id; }).length > 1, at = dup && w.owner.charAt(0) === "@";
+    if (dup) head = '<span class="wf-two"><span class="wf-line">' + head + '</span><span class="wf-own' + (at ? " at" : "") + '">' + esc(at ? w.owner.slice(1) : w.owner) + "</span></span>";
+    return '<li' + (w ? ' class="live"' : "") + '><details class="wfr"><summary title="' + esc(c.name || "") + '">' + (saved && !w ? '<span class="wf-dot" title="Saved: On or Off in Workflows"></span>' : "") + head + '<span class="chev">' + icon("chev", 12) + "</span></summary>" +
       '<div class="more">' + (c.when || c.does ? "<p><b>" + esc(c.when || "") + "</b>" + (c.when && c.does ? " → " : "") + esc(c.does || "") + "</p>" : "") +
-      (c.switch_on ? "<p>Switch on " + esc(c.switch_on) + open + "</p>" : open ? "<p>" + open.slice(1) + "</p>" : "") + "</div></details></li>";
+      (c.switch_on ? "<p>Switch on " + esc(c.switch_on) + open + "</p>" : open ? "<p>" + open.slice(1) + "</p>" : "") + "</div></details>" + sw + "</li>";
   }
   function wfGroups(list, saved) {
     return '<div class="wfg-all">' + WF_GROUPS.map(function (g) {
@@ -793,14 +843,17 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     }).join("") + "</div>";
   }
   function drawWorkflows() {
+    if (Date.now() - liveAt > 30000) loadLive(true); // on opening the view, and again after half a minute
     var cards = wfCards(), have = {}, how = ro ? "" : "Ask your agent, or run <code>node projects.js workflows " + esc(SRC) + "</code>";
     var go = ro ? "" : '<a class="go" href="' + esc(wfOrigin() + "/workflows#/workflows") + '" target="_blank" rel="noopener noreferrer">Open Workflows ↗</a>';
     cards.forEach(function (c) { have[c.key || ""] = 1; });
     var rest = SUGGESTED.filter(function (w) { return !have[w.key]; });
     if (!cards.length) return '<section class="wfx" aria-label="Workflows"><div class="wfx-h"><h2>' + SUGGESTED.length + " suggested workflows</h2></div>" +
       (how ? '<div class="wfx-sub"><p>None saved yet. ' + how + ".</p></div>" : "") + wfGroups(SUGGESTED, false) + "</section>";
-    var n = cards.length;
-    return '<section class="wfx" aria-label="Workflows"><div class="wfx-h"><h2>' + n + " workflow" + (n === 1 ? "" : "s") + '</h2><span class="off">Saved. On or Off: see Workflows</span>' + go + "</div>" +
+    var n = cards.length, ons = cards.filter(function (c) { return live && c.lk && live[c.lk] && live[c.lk].on; }).length;
+    var state = live && cards.some(function (c) { return c.lk && live[c.lk]; }) ? ons + " On" : "Saved. On or Off: see Workflows";
+    return '<section class="wfx" aria-label="Workflows"><div class="wfx-h"><h2>' + n + " workflow" + (n === 1 ? "" : "s") + '</h2><span class="off">' + state + "</span>" + go +
+      (liveErr ? '<p class="err" role="alert">' + esc(liveErr) + "</p>" : "") + "</div>" +
       wfGroups(cards, true) +
       (rest.length ? '<div class="wfx-sub"><h2>Also suggested</h2>' + (how ? "<p>" + how + ".</p>" : "") + "</div>" + wfGroups(rest, false) : "") + "</section>";
   }
@@ -1708,6 +1761,7 @@ dialog.cmd::backdrop{background:rgba(0,0,0,.15)}
     if (e.target.closest("[data-st-x]")) { e.stopPropagation(); view.st = ""; draw(); }
     else if (e.target.closest("#clear-f")) view.st = "";
   }, true);
+  $("main").addEventListener("click", function (e) { var b = e.target.closest(".wf-sw[data-wf]"); if (b && !b.disabled) switchWf(b.getAttribute("data-wf"), b.getAttribute("aria-checked") !== "true"); });
   $("main").addEventListener("keydown", function (e) {
     var c = e.target.closest('.card[data-id]');
     if (c && e.target.classList.contains("open") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); if (!/^new-/.test(c.getAttribute("data-id"))) openTask(c.getAttribute("data-id")); }

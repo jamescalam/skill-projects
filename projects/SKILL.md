@@ -103,7 +103,8 @@ node <this skill's folder>/assets/projects.js workflows <database @owner/slug or
 Each is saved as `<key>-<id>` (`cla-todo-assignees`) after a clean check. One that needs a node this Spacesheep doesn't
 have yet is left unsaved, with why. The ids saved go in the settings record's `workflows`, and running it again skips
 them (`already_saved`), so one the person switched On or changed stays as it is. Each saved one gets a card in its
-`workflow_cards`, which the board's Workflows view lists. `--replace` saves over them: those
+`workflow_cards`, which the board's Workflows view lists, and every board gets `switch` on it (`share_workflow`), so
+the view shows each On or Off and the board's editors switch it there. `--replace` saves over them: those
 are then Off again, with the template's graph (`replaced_now_off`); say so. Then tell the person, one line each,
 which to switch on for this project and why (its `switch_on`); they switch it on in Workflows, or ask you to
 (`switch_workflow`).
@@ -131,7 +132,8 @@ switches it Off. Save only a graph with no errors: a save keeps one that has the
 input its node doesn't have in `list_node_types`: the node would ignore it. Then add the ids you saved to `workflows`,
 and a card for each to `workflow_cards`: `{"id": "<key>-<id>", "key": <the file's id>, "name", "when", "does",
 "switch_on"}` from the file. Merge by `id`: replace a card you saved now, add any missing, and keep every other card as
-it is. Both in one `update_record` (the whole data and the `revision` you read).
+it is. Both in one `update_record` (the whole data and the `revision` you read). Then, for each saved one, `get_workflow`
+its `access` and `share_workflow` it back with a `switch` grant for each board (`{"space": {"name": <board link>}}`).
 
 ## No shell (a chat connector, Shepherd)
 
@@ -181,7 +183,7 @@ id. `check` says when this is needed. Until then a board says a file didn't uplo
 ## The board
 
 Kanban columns with counts (Backlog, Todo, In progress, In review, Done folded to one line), a Workflows view from
-the bar's Workflows button (the project's saved workflows from `workflow_cards`, each linking to Workflows to switch it on; the nine
+the bar's Workflows button (the project's saved workflows from `workflow_cards`, each On or Off with a switch for the board's editors; the nine
 suggestions and how to save them when none are), a task opened in a panel
 beside the board (its description shows addresses by name; Links under it list PRs, spaces, pages and files, with
 paste, drop or + to add), Board and List (⌘B), Epics (⇧E) and a filter by epic once any task has a `parent`, a command menu showing every key (⌘K), and N for a new task. A change shows on
