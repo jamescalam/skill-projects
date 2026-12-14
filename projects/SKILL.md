@@ -58,6 +58,8 @@ if it isn't installed) and prints the links as JSON.
      the person's teams.
 3. **Reply with the board's link first**, then one line on what's in it ("6 tasks, 4 labels, key CLA"). Name the
    database space as the project's home: it lists the boards and where things stand, and every board links to it.
+4. **Then save the suggested workflows** (below), in the same turn: the link is already with the person, so this
+   costs them no wait. A project built without them has none.
 
 Without this skill's folder: `npx -y spacesheep@latest skills get @spacesheep/projects -o <an empty folder>`, then the
 same command from that folder.
@@ -140,6 +142,8 @@ Do the same with the MCP tools, each step as soon as what it needs exists, side 
    `"i"`, `"r"`, `"v"`…; `labels` as label record ids), `create_record` in `settings`
    (`{"key", "name", "next": <tasks + 1>, "home": <database url>, "boards": [{"name", "url"}]}`), and
    `update_collection` on `tasks`, `labels` and `settings` with `writers_ids` = every board's id.
+4. Reply with the board's link, then save the suggested workflows in the same turn (the "No shell" paragraph of
+   Suggested workflows, above), and tell the person which to switch on.
 
 Share every space alike: `visibility` and `people` on each `create_space`. A Spacesheep account makes at most 20
 spaces an hour, and a project is one space plus one per board.
