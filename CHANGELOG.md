@@ -7,6 +7,10 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+### Added
+
+- The skill's page on Spacesheep opens an explainer: a made-up project's board to try, with no sign-in (`space` in `spacesheep.yaml`).
+
 ## [1.6.1] - 2026-12-14
 
 ### Changed
