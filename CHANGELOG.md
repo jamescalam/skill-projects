@@ -7,6 +7,8 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-23
+
 ### Added
 
 - The skill's page on Spacesheep opens an explainer: a made-up project's board to try, with no sign-in (`space` in `spacesheep.yaml`).
@@ -114,7 +116,8 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 - Boards show changes live and open at once on what the reader saw last.
 - The database page lists the boards, where things stand and the last changes.
 
-[unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.6.1...HEAD
+[unreleased]: https://github.com/jamescalam/skill-projects/compare/v1.6.2...HEAD
+[1.6.2]: https://github.com/jamescalam/skill-projects/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/jamescalam/skill-projects/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/jamescalam/skill-projects/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/jamescalam/skill-projects/compare/v1.4.1...v1.5.0
