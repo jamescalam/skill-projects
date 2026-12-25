@@ -19,6 +19,9 @@ the rest is you.
 each board allowed to write, all shared alike. It talks to Spacesheep through the spacesheep CLI (downloaded by npx
 if it isn't installed) and prints the links as JSON.
 
+**What it reaches:** Spacesheep, signed in as the person, and registry.npmjs.org for that download. The suggested
+workflows are saved Off; one that reads GitHub or calls a model does so only once the person turns it on.
+
 1. **The tasks, if the ask names any** (or implies them: "a launch plan", "the steps to …"). One Write call, never
    edited after: a `tasks.json` list. You need no other file for it; each task is an object of these, all but
    `title` optional:
